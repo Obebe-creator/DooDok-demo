@@ -1,39 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRightIcon, SearchIcon } from "@/components/icons";
-import { buttonClass, ConditionBadge, Container, Eyebrow, type ConditionGrade } from "@/components/ui";
+import { buttonClass, ConditionBadge, Container, Eyebrow } from "@/components/ui";
 import { cn } from "@/lib/cn";
-
-// shortcut: 시안 C의 예시 데이터를 그대로 보여 준다. 매물·독후감·추천 API가 생기면 실제 데이터로 바꾼다.
-const shelf = [
-  { title: "긴긴밤", author: "루리", color: "bg-[#7a5a3c]", size: "h-48 w-36" },
-  { title: "아몬드", author: "손원평", color: "bg-[#c8792c]", size: "h-60 w-44" },
-  { title: "데미안", author: "헤르만 헤세", color: "bg-[#3f4a3c]", size: "h-48 w-36" },
-];
-
-const listings: { title: string; author: string; color: string; grade: ConditionGrade; place: string; discount: number; price: number; listPrice: number }[] = [
-  { title: "클린 코드", author: "로버트 C. 마틴", color: "bg-[#2e3b4e]", grade: "S", place: "역삼동 · 3분 전", discount: 45, price: 18000, listPrice: 33000 },
-  { title: "불편한 편의점", author: "김호연", color: "bg-[#4a5a46]", grade: "A", place: "성수동 · 8분 전", discount: 63, price: 5500, listPrice: 15000 },
-  { title: "아몬드", author: "손원평", color: "bg-[#a0502c]", grade: "S", place: "연남동 · 21분 전", discount: 62, price: 4500, listPrice: 12000 },
-  { title: "코스모스", author: "칼 세이건", color: "bg-[#7a5a3c]", grade: "B", place: "대치동 · 1시간 전", discount: 70, price: 6000, listPrice: 20000 },
-];
-
-const picks = [
-  { title: "긴긴밤", author: "루리", color: "bg-[#7a5a3c]", meta: "매물 6 · 7,000원~" },
-  { title: "페인트", author: "이희영", color: "bg-[#b5654a]", meta: "매물 9 · 5,000원~" },
-  { title: "소년이 온다", author: "한강", color: "bg-[#2e3b4e]", meta: "매물 15 · 6,000원~" },
-];
-
-const stats = [
-  ["4권", "이번 달 읽은 책"],
-  ["3편", "남긴 독후감"],
-  ["46%", "소설 비중"],
-];
-
-const notes = [
-  { body: "감정을 모르는 아이가 감정을 배워 가는 과정이, 오히려 나에게 지금 무엇을 느끼고 있냐고 묻는 것 같았다.", meta: "책먹는하마 · 아몬드 · ♡ 32" },
-  { body: "이름 하나 짓는 데 이렇게 오래 고민해 본 적이 있었나. 다음 PR부터는 함수 길이부터 줄여 보기로.", meta: "주니어개발자 · 클린 코드 · ♡ 21" },
-];
+import { marginNotes, nearby, readingNote, shelf } from "./landingSamples";
 
 const won = (value: number) => `${value.toLocaleString("ko-KR")}원`;
 
@@ -98,9 +68,9 @@ export default function Home() {
           </div>
           <figure className="hidden gap-4 md:grid">
             <div className="flex items-end gap-3 border-b-4 border-cream/60 px-2">
-              {shelf.map((book) => <Cover key={book.title} {...book} className={book.size} />)}
+              {shelf.books.map((book) => <Cover key={book.title} {...book} className={book.size} />)}
             </div>
-            <figcaption className="text-center text-sm text-cream/70">지금 역삼동 책장에 꽂힌 책 1,284권</figcaption>
+            <figcaption className="text-center text-sm text-cream/70">{shelf.caption}</figcaption>
           </figure>
         </Container>
       </section>
@@ -110,10 +80,10 @@ export default function Home() {
           <div className="grid gap-3">
             <Eyebrow>Nearby Shelves</Eyebrow>
             <h2 className="text-3xl font-light">지금, 이웃의 책장에서</h2>
-            <p className="text-sm text-muted">역삼동 주변 3km · 오늘 올라온 매물 42권</p>
+            <p className="text-sm text-muted">{nearby.summary}</p>
           </div>
           <ul className="grid grid-cols-2 gap-x-5 gap-y-8 lg:grid-cols-4">
-            {listings.map((item) => (
+            {nearby.listings.map((item) => (
               <li key={item.title} className="grid gap-3">
                 <div className="grid aspect-square place-items-center bg-cream-soft">
                   <Cover {...item} className="aspect-[2/3] w-[55%]" />
@@ -148,9 +118,9 @@ export default function Home() {
                 <br />
                 다음 책을 골랐어요
               </h2>
-              <p className="leading-relaxed text-brand">11월 독후감 3편에서 &lsquo;성장&rsquo;, &lsquo;관계&rsquo;, &lsquo;담담한 문체&rsquo;라는 결을 찾았어요.</p>
+              <p className="leading-relaxed text-brand">{readingNote.summary}</p>
               <dl className="flex gap-10 pt-2">
-                {stats.map(([value, label]) => (
+                {readingNote.stats.map(({ value, label }) => (
                   <div key={label} className="grid">
                     <dt className="order-last text-xs text-brand">{label}</dt>
                     <dd className="text-3xl font-bold">{value}</dd>
@@ -160,7 +130,7 @@ export default function Home() {
               <MoreLink href="/recommendations">독서 리포트 전체 보기</MoreLink>
             </div>
             <ul className="grid grid-cols-3 gap-4 md:gap-7">
-              {picks.map((book) => (
+              {readingNote.picks.map((book) => (
                 <li key={book.title} className="grid gap-2 md:w-40">
                   <Cover {...book} className="aspect-[160/234]" />
                   <span className="font-bold">{book.title}</span>
@@ -181,20 +151,20 @@ export default function Home() {
           <div className="grid items-start gap-10 md:grid-cols-[1fr_22rem]">
             <figure className="grid gap-6">
               <blockquote className="text-2xl font-light leading-relaxed md:text-3xl">
-                &ldquo;알을 깨고 나오는 일은 한 번의 사건이 아니라,
+                &ldquo;{marginNotes.featured.quote[0]}
                 <br className="hidden md:block" />
-                매일 조금씩 해내는 일이었다.&rdquo;
+                {marginNotes.featured.quote[1]}&rdquo;
               </blockquote>
               <figcaption className="flex items-center gap-3">
-                <span className="h-8 w-6 rounded-xs bg-[#a0502c]" aria-hidden="true" />
+                <span className={cn("h-8 w-6 rounded-xs", marginNotes.featured.color)} aria-hidden="true" />
                 <span className="grid text-sm">
-                  <span className="font-bold">새벽독서</span>
-                  <span className="text-xs text-cream/70">데미안 · 헤르만 헤세 · ♡ 57</span>
+                  <span className="font-bold">{marginNotes.featured.author}</span>
+                  <span className="text-xs text-cream/70">{marginNotes.featured.meta}</span>
                 </span>
               </figcaption>
             </figure>
             <ul className="grid gap-4">
-              {notes.map((note) => (
+              {marginNotes.notes.map((note) => (
                 <li key={note.meta} className="grid gap-2 rounded-xs border border-cream/25 bg-cream/5 p-5">
                   <p className="text-sm leading-relaxed text-cream/90">{note.body}</p>
                   <p className="text-xs text-cream/60">{note.meta}</p>
