@@ -6,6 +6,7 @@ import { SearchIcon } from "@/components/icons";
 import { Container } from "@/components/ui";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/cn";
+import { AccountMenu } from "./AccountMenu";
 import { isActivePath, mainNav } from "./nav";
 
 const mainHrefs = mainNav.map(({ href }) => href);
@@ -17,15 +18,7 @@ function AccountLink() {
     return <span className="size-9 rounded-full bg-cream/15" aria-hidden="true" />;
   }
   if (state.status === "authenticated") {
-    return (
-      <Link
-        href="/library"
-        aria-label={`${state.user.nickname}님의 서재`}
-        className="grid size-9 place-items-center rounded-full bg-cream text-sm font-bold text-brand hover:bg-cream-soft"
-      >
-        {state.user.nickname.slice(0, 1)}
-      </Link>
-    );
+    return <AccountMenu state={state} />;
   }
   return (
     <Link href="/login" className="text-[13px] font-medium tracking-[0.06em] text-cream/90 hover:text-cream">
