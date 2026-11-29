@@ -2,3 +2,4 @@ export { AuthField, authInputClass, authSideButtonClass, authSubmitClass, Passwo
 export { AuthHeading, AuthLayout, type AuthDuck } from "./AuthLayout";
 export { ErrorNotice } from "./ErrorNotice";
 export { SocialAuthSlots } from "./SocialAuthSlots";
+export { SignupTerms } from "./SignupTerms";

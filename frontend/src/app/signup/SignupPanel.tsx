@@ -10,6 +10,7 @@ import {
   authSubmitClass,
   ErrorNotice,
   PasswordField,
+  SignupTerms,
   SocialAuthSlots,
 } from "@/components/auth";
 import { ApiError, authApi } from "@/lib/api";
@@ -21,6 +22,16 @@ type SignupStep =
   | { kind: "email" }
   | { kind: "code"; expiresAt: number; resendAt: number }
   | { kind: "details"; signupToken: string; expiresAt: number };
+
+/** 비밀번호 확인 칸에 불일치를 표시한다. 브라우저가 제출을 막고 이 칸으로 이동하게 된다. */
+export function checkPasswordMatch(form: HTMLFormElement): boolean {
+  const password = form.elements.namedItem("password");
+  const confirm = form.elements.namedItem("passwordConfirm");
+  if (!(password instanceof HTMLInputElement) || !(confirm instanceof HTMLInputElement)) return false;
+  const mismatch = confirm.value !== "" && confirm.value !== password.value;
+  confirm.setCustomValidity(mismatch ? "비밀번호가 일치하지 않습니다." : "");
+  return mismatch;
+}
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
@@ -35,6 +46,7 @@ function SignupForm() {
   const [now, setNow] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [passwordMismatch, setPasswordMismatch] = useState(false);
   // 가입 응답이 늦게 와도 이미 다른 화면으로 떠났으면 /login으로 끌고 가지 않는다.
   const mounted = useRef(false);
 
@@ -127,7 +139,7 @@ function SignupForm() {
     );
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} onInput={(event) => setPasswordMismatch(checkPasswordMatch(event.currentTarget))}>
       <fieldset className="grid gap-4.5" disabled={pending}>
         <AuthField
           label="이메일"
@@ -166,6 +178,17 @@ function SignupForm() {
           <>
             <AuthField label="닉네임" name="nickname" autoComplete="nickname" placeholder="닉네임" minLength={2} maxLength={12} disabled={expired} autoFocus hint="한글, 영문, 숫자, 밑줄로 2~12자" />
             <PasswordField label="비밀번호" name="password" autoComplete="new-password" placeholder="8자 이상" minLength={8} maxLength={20} disabled={expired} hint="영문, 숫자, 특수문자를 모두 포함해 8~20자" />
+            <PasswordField
+              label="비밀번호 확인"
+              name="passwordConfirm"
+              autoComplete="new-password"
+              placeholder="비밀번호를 한 번 더 입력"
+              maxLength={20}
+              disabled={expired}
+              aria-invalid={passwordMismatch}
+              hint={passwordMismatch ? <span className="text-danger">비밀번호가 일치하지 않습니다.</span> : undefined}
+            />
+            <SignupTerms disabled={expired} />
             {expired && <button type="button" className={`w-fit text-sm ${textLink}`} onClick={restart}>이메일 다시 인증</button>}
           </>
         )}
