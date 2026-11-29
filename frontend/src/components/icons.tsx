@@ -23,7 +23,10 @@ function Icon({ children, ...props }: IconProps) {
 export const SearchIcon = (props: IconProps) => (
   <Icon {...props}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></Icon>
 );
-export const HomeIcon = (props: IconProps) => (
+export const ArrowRightIcon = (props: IconProps) => (
+  <Icon {...props}><path d="M5 12h14M13 6l6 6-6 6" /></Icon>
+);
+export const HomeIcon =(props: IconProps) => (
   <Icon {...props}><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" /></Icon>
 );
 export const PenIcon = (props: IconProps) => (
@@ -43,4 +46,10 @@ export const BookIcon = (props: IconProps) => (
 );
 export const UserIcon = (props: IconProps) => (
   <Icon {...props}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></Icon>
+);
+export const EyeIcon = (props: IconProps) => (
+  <Icon {...props}><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></Icon>
+);
+export const EyeOffIcon = (props: IconProps) => (
+  <Icon {...props}><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.5 17.5 0 0 1-2.6 3.5M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" /></Icon>
 );

@@ -28,7 +28,7 @@ function AccountLink() {
     );
   }
   return (
-    <Link href="/#account" className="text-[13px] font-medium tracking-[0.06em] text-cream/90 hover:text-cream">
+    <Link href="/login" className="text-[13px] font-medium tracking-[0.06em] text-cream/90 hover:text-cream">
       로그인
     </Link>
   );
@@ -66,12 +66,6 @@ export function SiteHeader() {
         <div className="flex items-center gap-2 md:gap-4">
           <Link href="/search" aria-label="책 검색" className="grid size-9 place-items-center rounded-full hover:bg-cream/10">
             <SearchIcon className="size-5" />
-          </Link>
-          <Link
-            href="/listings/new"
-            className="hidden h-9 items-center rounded-full border border-cream/70 px-5 text-[13px] font-medium tracking-[0.04em] hover:bg-cream/10 md:inline-flex"
-          >
-            판매하기
           </Link>
           <AccountLink />
         </div>
