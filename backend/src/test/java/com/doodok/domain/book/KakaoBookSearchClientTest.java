@@ -69,6 +69,17 @@ class KakaoBookSearchClientTest {
     }
 
     @Test
+    void searchEncodesQueryAsData() {
+        server.expect(request -> assertThat(request.getURI().getRawQuery())
+                        .isEqualTo("query=C%2B%2B%20%7Bjava%7D%20%EC%B1%85&page=1&size=10"))
+                .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
+
+        client.search("C++ {java} 책", 1);
+
+        server.verify();
+    }
+
+    @Test
     void findByIsbn13ReturnsOnlyExactMatch() {
         server.expect(queryParam("target", "isbn"))
                 .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));

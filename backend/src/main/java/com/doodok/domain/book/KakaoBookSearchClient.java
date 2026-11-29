@@ -10,7 +10,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,7 +18,6 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.util.UriBuilder;
 
 /**
  * 카카오 책 검색 API. https://developers.kakao.com/docs/latest/ko/daum-search/dev-guide#search-book
@@ -55,10 +53,8 @@ public class KakaoBookSearchClient implements BookSearchClient {
 
     @Override
     public Page search(String query, int page) {
-        KakaoResponse response = call(uri -> uri
-                .queryParam("query", query)
-                .queryParam("page", page)
-                .queryParam("size", PAGE_SIZE));
+        KakaoResponse response = call("/v3/search/book?query={query}&page={page}&size={size}",
+                query, page, PAGE_SIZE);
         List<ExternalBook> items = response.documents().stream()
                 .map(KakaoBookSearchClient::toBook)
                 .filter(Objects::nonNull)
@@ -68,19 +64,17 @@ public class KakaoBookSearchClient implements BookSearchClient {
 
     @Override
     public Optional<ExternalBook> findByIsbn13(String isbn13) {
-        KakaoResponse response = call(uri -> uri
-                .queryParam("query", isbn13)
-                .queryParam("target", "isbn"));
+        KakaoResponse response = call("/v3/search/book?query={query}&target=isbn", isbn13);
         return response.documents().stream()
                 .map(KakaoBookSearchClient::toBook)
                 .filter(book -> book != null && book.isbn13().equals(isbn13))
                 .findFirst();
     }
 
-    private KakaoResponse call(Function<UriBuilder, UriBuilder> params) {
+    private KakaoResponse call(String uriTemplate, Object... uriVariables) {
         try {
             KakaoResponse response = restClient.get()
-                    .uri(uri -> params.apply(uri.path("/v3/search/book")).build())
+                    .uri(uriTemplate, uriVariables)
                     .retrieve()
                     .body(KakaoResponse.class);
             if (response == null || response.documents() == null || response.meta() == null) {

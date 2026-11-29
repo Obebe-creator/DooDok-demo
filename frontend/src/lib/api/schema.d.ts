@@ -185,15 +185,15 @@ export interface components {
             id: number;
             isbn13: string;
             title: string;
-            author: string;
-            publisher: string;
+            author: string | null;
+            publisher: string | null;
             /** Format: date */
-            publishedDate: string;
+            publishedDate: string | null;
             /** Format: int32 */
-            listPrice: number;
-            coverImageUrl: string;
-            description: string;
-            category: string;
+            listPrice: number | null;
+            coverImageUrl: string | null;
+            description: string | null;
+            category: string | null;
         };
         SignupRequest: {
             signupToken: string;
@@ -259,11 +259,11 @@ export interface components {
         Item: {
             isbn13: string;
             title: string;
-            author: string;
-            publisher: string;
-            coverImageUrl: string;
+            author: string | null;
+            publisher: string | null;
+            coverImageUrl: string | null;
             /** Format: int32 */
-            listPrice: number;
+            listPrice: number | null;
         };
     };
     responses: never;
