@@ -4,7 +4,7 @@ import LoginPanel from "./LoginPanel";
 
 export const metadata: Metadata = { title: "로그인 · DooDok" };
 
-const duck = { src: "/images/ducks/duck-wave.png", width: 720, height: 535 };
+const duck = { src: "/images/ducks/duck-wave.png", width: 640, height: 476 };
 
 type SearchParams = Promise<{ email?: string | string[]; signup?: string | string[] }>;
 

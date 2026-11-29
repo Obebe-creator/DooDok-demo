@@ -7,6 +7,9 @@ export interface AuthDuck {
   height: number;
 }
 
+// 모바일·데스크톱 이미지가 같은 sizes를 써야 preload 주소가 같아져 한 번만 받는다.
+const duckSizes = "(min-width: 768px) 260px, 128px";
+
 const slogan = (
   <>
     읽은 책은 다음 독자에게,
@@ -31,7 +34,7 @@ export function AuthLayout({ duck, children }: { duck: AuthDuck; children: React
             <p className="text-5xl font-bold leading-none text-cream">두독</p>
             <p className="text-sm font-light leading-relaxed text-cream-soft">{slogan}</p>
           </div>
-          <Image src={duck.src} width={duck.width} height={duck.height} alt="" priority className="w-32 shrink-0" />
+          <Image src={duck.src} width={duck.width} height={duck.height} alt="" priority sizes={duckSizes} className="w-32 shrink-0" />
         </div>
       </section>
 
@@ -43,7 +46,7 @@ export function AuthLayout({ duck, children }: { duck: AuthDuck; children: React
           <p className="text-[17px] font-light leading-relaxed text-cream-soft">{slogan}</p>
         </div>
         <div className="flex flex-col items-center">
-          <Image src={duck.src} width={duck.width} height={duck.height} alt="" priority className="w-[260px]" />
+          <Image src={duck.src} width={duck.width} height={duck.height} alt="" priority sizes={duckSizes} className="w-[260px]" />
           <div aria-hidden="true" className="-mt-1.5 h-3.5 w-[220px] rounded-[50%] bg-brand-deep/45" />
         </div>
       </section>

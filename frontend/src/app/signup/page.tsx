@@ -4,7 +4,7 @@ import SignupPanel from "./SignupPanel";
 
 export const metadata: Metadata = { title: "회원가입 · DooDok" };
 
-const duck = { src: "/images/ducks/duck-cheer.png", width: 720, height: 521 };
+const duck = { src: "/images/ducks/duck-cheer.png", width: 640, height: 463 };
 
 export default function SignupPage() {
   return (
