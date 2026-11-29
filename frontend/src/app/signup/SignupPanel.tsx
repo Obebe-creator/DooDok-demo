@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   AuthField,
   AuthHeading,
@@ -35,6 +35,15 @@ function SignupForm() {
   const [now, setNow] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  // 가입 응답이 늦게 와도 이미 다른 화면으로 떠났으면 /login으로 끌고 가지 않는다.
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (step.kind === "email") return;
@@ -98,7 +107,7 @@ function SignupForm() {
           nickname: String(data.get("nickname")),
           password: String(data.get("password")),
         });
-        router.push(`/login?signup=done&email=${encodeURIComponent(user.email)}`);
+        if (mounted.current) router.push(`/login?signup=done&email=${encodeURIComponent(user.email)}`);
       }
     });
   }
@@ -172,10 +181,20 @@ function SignupForm() {
 
 /** 회원가입 화면의 오른쪽 영역. 이미 로그인했으면 가입 폼 대신 안내를 보여 준다. */
 export default function SignupPanel() {
-  const { state } = useAuth();
+  const { state, retryRestore } = useAuth();
 
   if (state.status === "loading") {
     return <p role="status" className="text-sm text-muted">로그인 상태를 확인하는 중입니다.</p>;
+  }
+
+  if (state.status === "restoreError") {
+    return (
+      <>
+        <AuthHeading title="세션을 확인하지 못했습니다" />
+        <ErrorNotice error={state.error} />
+        <button type="button" className={authSubmitClass} onClick={() => void retryRestore()}>다시 확인</button>
+      </>
+    );
   }
 
   if (state.status === "authenticated") {

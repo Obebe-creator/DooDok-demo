@@ -35,7 +35,7 @@ export default function Home() {
   return (
     <main>
       <section className={cn(sunlight, "text-cream")}>
-        <Container className="grid items-center gap-12 py-14 md:grid-cols-[1fr_auto] md:py-24">
+        <Container className="grid items-center gap-12 py-14 lg:grid-cols-[1fr_auto] md:py-24">
           <div className="grid gap-6">
             <Eyebrow tone="cream">A Quieter Shelf · 중고책과 독후감</Eyebrow>
             <h1 className="text-4xl font-light leading-tight sm:text-5xl">
@@ -66,7 +66,7 @@ export default function Home() {
               />
             </form>
           </div>
-          <figure className="hidden gap-4 md:grid">
+          <figure className="hidden gap-4 lg:grid">
             <div className="flex items-end gap-3 border-b-4 border-cream/60 px-2">
               {shelf.books.map((book) => <Cover key={book.title} {...book} className={book.size} />)}
             </div>
@@ -110,7 +110,7 @@ export default function Home() {
 
       <section>
         <Container className="pb-16 md:pb-24">
-          <div className="grid items-center gap-10 rounded-xs bg-cream px-6 py-10 md:grid-cols-[1fr_auto] md:px-16 md:py-14">
+          <div className="grid items-center gap-10 rounded-xs bg-cream px-6 py-10 lg:grid-cols-[1fr_auto] md:px-16 md:py-14">
             <div className="grid gap-4">
               <p className="text-xs font-medium uppercase tracking-eyebrow text-brand/75">AI Reading Note</p>
               <h2 className="text-3xl font-light leading-snug">
@@ -131,7 +131,7 @@ export default function Home() {
             </div>
             <ul className="grid grid-cols-3 gap-4 md:gap-7">
               {readingNote.picks.map((book) => (
-                <li key={book.title} className="grid gap-2 md:w-40">
+                <li key={book.title} className="grid gap-2 lg:w-40">
                   <Cover {...book} className="aspect-[160/234]" />
                   <span className="font-bold">{book.title}</span>
                   <span className="text-xs text-brand">{book.meta}</span>
