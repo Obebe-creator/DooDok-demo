@@ -1,0 +1,82 @@
+package com.doodok.domain.listing;
+
+import com.doodok.domain.book.Book;
+import com.doodok.domain.book.BookErrorCode;
+import com.doodok.domain.book.BookRepository;
+import com.doodok.domain.user.User;
+import com.doodok.domain.user.UserRepository;
+import com.doodok.global.exception.BusinessException;
+import com.doodok.global.exception.CommonErrorCode;
+import com.doodok.global.response.CursorResponse;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ListingService {
+
+    private final ListingRepository listingRepository;
+    private final ListingQueryRepository listingQueryRepository;
+    private final BookRepository bookRepository;
+    private final UserRepository userRepository;
+
+    /** 판매 중 상태로 등록한다. 책은 POST /api/books로 먼저 등록된 것이어야 한다. */
+    @Transactional
+    public ListingDetailResponse create(Long sellerId, ListingCreateRequest request) {
+        Book book = bookRepository.findById(request.bookId())
+                .orElseThrow(() -> new BusinessException(BookErrorCode.BOOK_NOT_FOUND));
+        User seller = userRepository.getReferenceById(sellerId);
+        Listing listing = Listing.create(seller, book, request.title(), request.price(), request.conditionGrade(),
+                request.description(), request.tradeMethod(), request.tradePlace(), request.shippingFee(),
+                request.imageUrlsOrEmpty());
+        listingRepository.save(listing);
+        return ListingDetailResponse.of(listing, sellerId);
+    }
+
+    /** 삭제됐거나, 남의 숨김 판매글이면 없는 것으로 본다. viewerId는 로그인하지 않았으면 null */
+    public ListingDetailResponse get(Long listingId, Long viewerId) {
+        Listing listing = listingRepository.findDetailById(listingId)
+                .filter(found -> found.isVisibleTo(viewerId))
+                .orElseThrow(() -> new BusinessException(ListingErrorCode.LISTING_NOT_FOUND));
+        return ListingDetailResponse.of(listing, viewerId);
+    }
+
+    public CursorResponse<ListingSummaryResponse> search(String query, Set<ListingStatus> statuses,
+            Set<ConditionGrade> conditions, TradeMethod tradeMethod, Integer minPrice, Integer maxPrice,
+            String sortValue, String cursorValue, int size) {
+        ListingSort sort = ListingSort.from(sortValue);
+        var condition = new ListingSearchCondition(blankToNull(query), visibleStatuses(statuses), conditions,
+                tradeMethod, minPrice, maxPrice, sort, ListingCursor.parse(cursorValue, sort), size);
+        if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT, "최소 가격이 최대 가격보다 클 수 없습니다.");
+        }
+
+        List<Listing> listings = listingQueryRepository.search(condition);
+        Map<Long, String> thumbnails = listingQueryRepository.thumbnails(listings.stream().map(Listing::getId).toList());
+        List<ListingSummaryResponse> items = listings.stream()
+                .map(listing -> ListingSummaryResponse.of(listing, thumbnails.get(listing.getId())))
+                .toList();
+        return CursorResponse.fromFetched(items, size, last -> ListingCursor.of(last, sort));
+    }
+
+    /** 기본은 판매 중만. 숨김은 판매자 본인 목록(내 판매글)에서만 보여 주므로 여기서는 받지 않는다. */
+    private static Set<ListingStatus> visibleStatuses(Set<ListingStatus> requested) {
+        if (requested == null || requested.isEmpty()) {
+            return EnumSet.of(ListingStatus.ON_SALE);
+        }
+        if (requested.contains(ListingStatus.HIDDEN)) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT, "숨김 상태는 목록에서 조회할 수 없습니다.");
+        }
+        return requested;
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
+    }
+}

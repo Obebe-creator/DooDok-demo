@@ -48,7 +48,10 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.POST, "/api/auth/refresh"),
                 paths.matcher(HttpMethod.POST, "/api/auth/logout"),
                 // 숫자만 허용해서 GET /api/books/search(로그인 필요)와 겹치지 않게 한다.
-                paths.matcher(HttpMethod.GET, "/api/books/{bookId:\\d+}"));
+                paths.matcher(HttpMethod.GET, "/api/books/{bookId:\\d+}"),
+                // 판매글 목록·상세는 둘러보기용이라 로그인 없이 본다. 토큰이 있으면 isMine 계산에 쓴다.
+                paths.matcher(HttpMethod.GET, "/api/listings"),
+                paths.matcher(HttpMethod.GET, "/api/listings/{listingId:\\d+}"));
         http
                 .cors(cors -> cors.configurationSource(apiCorsConfigurationSource))
                 .csrf(csrf -> csrf.disable())
