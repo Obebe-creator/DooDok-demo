@@ -39,4 +39,8 @@ public class ListingImage {
         this.imageUrl = imageUrl;
         this.sortOrder = sortOrder;
     }
+
+    void changeUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
 }
