@@ -162,7 +162,7 @@ class ListingApiTest {
                 .andExpect(jsonPath("$.nextCursor").value(String.valueOf(second)))
                 .andReturn().getResponse().getContentAsString();
 
-        mockMvc.perform(get("/api/listings").param("size", "2").param("cursor", JsonPath.read(body, "$.nextCursor")))
+        mockMvc.perform(get("/api/listings").param("size", "2").param("cursor", JsonPath.<String>read(body, "$.nextCursor")))
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(first))
                 .andExpect(jsonPath("$.hasNext").value(false))
@@ -184,7 +184,7 @@ class ListingApiTest {
                 .andReturn().getResponse().getContentAsString();
 
         mockMvc.perform(get("/api/listings").param("sort", "price_asc").param("size", "2")
-                        .param("cursor", JsonPath.read(body, "$.nextCursor")))
+                        .param("cursor", JsonPath.<String>read(body, "$.nextCursor")))
                 .andExpect(jsonPath("$.items[0].id").value(b))
                 .andExpect(jsonPath("$.items[1].id").value(a))
                 .andExpect(jsonPath("$.hasNext").value(false));

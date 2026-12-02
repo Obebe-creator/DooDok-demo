@@ -57,7 +57,7 @@ public class Listing extends BaseTimeEntity {
     private int price;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 1)
+    @Column(nullable = false, length = 1, columnDefinition = "varchar(1)")
     private ConditionGrade conditionGrade;
 
     @Column(columnDefinition = "text")
