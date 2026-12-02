@@ -69,6 +69,17 @@ class KakaoBookSearchClientTest {
     }
 
     @Test
+    void searchHasNoNextPageAtLastPageEvenIfKakaoSaysMore() {
+        server.expect(queryParam("page", String.valueOf(BookSearchClient.MAX_PAGE)))
+                .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
+
+        BookSearchClient.Page page = client.search("데미안", BookSearchClient.MAX_PAGE);
+
+        assertThat(page.hasNext()).isFalse();
+        server.verify();
+    }
+
+    @Test
     void searchEncodesQueryAsData() {
         server.expect(request -> assertThat(request.getURI().getRawQuery())
                         .isEqualTo("query=C%2B%2B%20%7Bjava%7D%20%EC%B1%85&page=1&size=10"))

@@ -39,9 +39,8 @@ public class BookController {
     public BookSearchResponse search(
             @RequestParam @NotBlank(message = "필수 값입니다.") @Size(max = 100, message = "100자 이하로 입력해 주세요.")
             String query,
-            // 카카오는 50페이지까지만 준다.
             @RequestParam(defaultValue = "1") @Min(value = 1, message = "1 이상이어야 합니다.")
-            @Max(value = 50, message = "50 이하여야 합니다.") int page) {
+            @Max(value = BookSearchClient.MAX_PAGE, message = "50 이하여야 합니다.") int page) {
         return bookService.search(query, page);
     }
 

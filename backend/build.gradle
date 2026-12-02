@@ -52,3 +52,9 @@ dependencies {
 tasks.named('test') {
     useJUnitPlatform()
 }
+
+// 로컬 개발 실행(./gradlew bootRun)은 local 프로필로 띄운다.
+// 운영은 jar 실행 시 프로필을 따로 지정하므로 기본 프로필(application.yml)은 비워 둔다.
+tasks.named('bootRun') {
+    systemProperty 'spring.profiles.active', System.getenv('SPRING_PROFILES_ACTIVE') ?: 'local'
+}

@@ -54,25 +54,25 @@ docker compose up -d
 ### 2. 백엔드 (http://localhost:8080)
 ```bash
 cd backend
-./gradlew bootRun --args='--spring.profiles.active=local'
-# Windows: gradlew.bat bootRun --args="--spring.profiles.active=local"
+./gradlew bootRun   # Windows PowerShell: .\gradlew.bat bootRun
 ```
+`bootRun`은 `local` 프로필로 실행된다. 다른 프로필로 띄우려면 `SPRING_PROFILES_ACTIVE`를 설정한다.
 헬스체크: `GET http://localhost:8080/actuator/health`
 
 **환경 변수 바꾸기**: 기본값과 다른 값을 쓰려면 `bootRun` 전에 같은 터미널에서 셸 환경 변수로 설정한다.
 ```bash
 # Git Bash: 한 값만 바꿀 때
 export CORS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
-./gradlew bootRun --args='--spring.profiles.active=local'
+./gradlew bootRun
 
 # Git Bash: 루트 .env의 값을 한꺼번에 불러올 때 (backend 폴더 기준)
 set -a; source ../.env; set +a
-./gradlew bootRun --args='--spring.profiles.active=local'
+./gradlew bootRun
 ```
 ```powershell
 # PowerShell
 $env:CORS_ALLOWED_ORIGINS = "http://localhost:3000"
-.\gradlew.bat bootRun --args="--spring.profiles.active=local"
+.\gradlew.bat bootRun
 ```
 설정은 그 터미널에서만 유지된다. 배포 환경에서는 컨테이너·서버의 환경 변수로 주입한다.
 

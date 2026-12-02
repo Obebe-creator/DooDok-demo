@@ -59,7 +59,8 @@ public class KakaoBookSearchClient implements BookSearchClient {
                 .map(KakaoBookSearchClient::toBook)
                 .filter(Objects::nonNull)
                 .toList();
-        return new Page(items, !response.meta().isEnd());
+        // 마지막 페이지(MAX_PAGE)에서는 카카오가 is_end=false를 줘도 더 요청할 수 없다.
+        return new Page(items, !response.meta().isEnd() && page < MAX_PAGE);
     }
 
     @Override
