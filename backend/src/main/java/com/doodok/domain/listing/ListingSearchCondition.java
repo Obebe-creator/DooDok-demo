@@ -10,6 +10,8 @@ public record ListingSearchCondition(
         TradeMethod tradeMethod,
         Integer minPrice,
         Integer maxPrice,
+        Long sellerId,
+        Long bookId,
         ListingSort sort,
         ListingCursor cursor,
         int size) {

@@ -52,6 +52,15 @@ public class ListingQueryRepository {
             params.put("maxPrice", condition.maxPrice());
         }
 
+        if (condition.sellerId() != null) {
+            jpql.append(" and l.seller.id = :sellerId");
+            params.put("sellerId", condition.sellerId());
+        }
+        if (condition.bookId() != null) {
+            jpql.append(" and b.id = :bookId");
+            params.put("bookId", condition.bookId());
+        }
+
         ListingCursor cursor = condition.cursor();
         switch (condition.sort()) {
             case LATEST -> {

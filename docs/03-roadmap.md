@@ -17,7 +17,7 @@
 - [x] 로그인 (JWT Access Token + Refresh Token 쿠키, 로그인 시도 제한)
 - [ ] 소셜 로그인 (구글·카카오, `password_hash` nullable 마이그레이션, 계정 연결)
 - [x] 외부 도서 API 연동, ISBN 기준 Book 저장 (카카오)
-- [ ] 매물 CRUD + 검색 (QueryDSL), 거래 방법 선택
+- [x] 매물 CRUD + 검색 (JPQL 동적 쿼리, 조건이 늘면 QueryDSL), 거래 방법 선택
 - [ ] 독후감 CRUD
 - [ ] 내 서재 (읽고 싶은 책 / 읽은 책)
 - [ ] 단위 테스트
