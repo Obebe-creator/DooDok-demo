@@ -3,6 +3,7 @@ package com.doodok.domain.listing;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.endsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -27,6 +28,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 @IntegrationTest
 class ListingApiTest {
@@ -218,6 +220,83 @@ class ListingApiTest {
     }
 
     @Test
+    @DisplayName("판매자는 판매글을 고칠 수 있고, 이미지는 줄이거나 늘려도 보낸 순서대로 남는다")
+    void update() throws Exception {
+        long id = JsonPath.<Number>read(create(sellerBearer, """
+                { "bookId": %d, "title": "데미안", "price": 5000, "conditionGrade": "A", "tradeMethod": "DIRECT",
+                  "tradePlace": "신촌역", "imageUrls": ["https://img/1.jpg", "https://img/2.jpg", "https://img/3.jpg"] }
+                """.formatted(demian.getId())).andReturn().getResponse().getContentAsString(), "$.id").longValue();
+        String delivery = """
+                { "title": "데미안 가격 내림", "price": 4000, "conditionGrade": "B", "tradeMethod": "DELIVERY",
+                  "shippingFee": 0, "imageUrls": %s }
+                """;
+
+        update(id, sellerBearer, delivery.formatted("[\"https://img/new.jpg\", \"https://img/1.jpg\"]"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("데미안 가격 내림"))
+                .andExpect(jsonPath("$.tradePlace").doesNotExist())
+                .andExpect(jsonPath("$.shippingFee").value(0));
+        mockMvc.perform(get("/api/listings/{id}", id))
+                .andExpect(jsonPath("$.price").value(4000))
+                .andExpect(jsonPath("$.images.length()").value(2))
+                .andExpect(jsonPath("$.images[0].url").value("https://img/new.jpg"))
+                .andExpect(jsonPath("$.images[1].url").value("https://img/1.jpg"));
+
+        update(id, sellerBearer, delivery.formatted(
+                "[\"https://img/a.jpg\", \"https://img/b.jpg\", \"https://img/c.jpg\", \"https://img/d.jpg\"]"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/listings/{id}", id))
+                .andExpect(jsonPath("$.images.length()").value(4))
+                .andExpect(jsonPath("$.images[3].url").value("https://img/d.jpg"))
+                .andExpect(jsonPath("$.images[3].sortOrder").value(3));
+
+        update(id, otherBearer, delivery.formatted("[]")).andExpect(status().isForbidden());
+        update(id, sellerBearer, delivery.formatted("[]").replace("\"shippingFee\": 0,", ""))
+                .andExpect(jsonPath("$.code").value("INVALID_TRADE_OPTION"));
+        update(999_999, sellerBearer, delivery.formatted("[]")).andExpect(status().isNotFound());
+        mockMvc.perform(patch("/api/listings/{id}", id).contentType(MediaType.APPLICATION_JSON)
+                        .content(delivery.formatted("[]")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("숨긴 판매글은 판매자만 보고, 다시 판매하면 목록에 돌아온다")
+    void changeVisibility() throws Exception {
+        long id = createDirect(demian, "데미안", 5000);
+
+        visibility(id, otherBearer, true).andExpect(status().isForbidden());
+        visibility(id, sellerBearer, true)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("HIDDEN"));
+
+        mockMvc.perform(get("/api/listings")).andExpect(jsonPath("$.items.length()").value(0));
+        mockMvc.perform(get("/api/listings/{id}", id)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/listings/{id}", id).header(HttpHeaders.AUTHORIZATION, sellerBearer))
+                .andExpect(jsonPath("$.status").value("HIDDEN"));
+        visibility(id, otherBearer, false).andExpect(status().isNotFound());
+        update(id, sellerBearer, """
+                { "title": "숨긴 채 수정", "price": 5000, "conditionGrade": "A", "tradeMethod": "DIRECT", "tradePlace": "신촌역" }
+                """).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("LISTING_NOT_EDITABLE"));
+
+        visibility(id, sellerBearer, false).andExpect(jsonPath("$.status").value("ON_SALE"));
+        mockMvc.perform(get("/api/listings")).andExpect(jsonPath("$.items.length()").value(1));
+    }
+
+    @Test
+    @DisplayName("판매자가 지운 판매글은 목록·상세에서 사라진다")
+    void delete() throws Exception {
+        long id = createDirect(demian, "데미안", 5000);
+
+        remove(id, otherBearer).andExpect(status().isForbidden());
+        remove(id, sellerBearer).andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/listings/{id}", id)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/listings")).andExpect(jsonPath("$.items.length()").value(0));
+        remove(id, sellerBearer).andExpect(status().isNotFound());
+        assertThat(listingRepository.findById(id)).get().extracting(Listing::getDeletedAt).isNotNull();
+    }
+
+    @Test
     @DisplayName("목록 요청 값을 검증한다")
     void listValidation() throws Exception {
         for (var params : List.of(
@@ -238,6 +317,21 @@ class ListingApiTest {
     private ResultActions create(String bearer, String json) throws Exception {
         return mockMvc.perform(post("/api/listings").header(HttpHeaders.AUTHORIZATION, bearer)
                 .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private ResultActions update(long id, String bearer, String json) throws Exception {
+        return mockMvc.perform(patch("/api/listings/{id}", id).header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private ResultActions visibility(long id, String bearer, boolean hidden) throws Exception {
+        return mockMvc.perform(patch("/api/listings/{id}/visibility", id).header(HttpHeaders.AUTHORIZATION, bearer)
+                .contentType(MediaType.APPLICATION_JSON).content("{ \"hidden\": " + hidden + " }"));
+    }
+
+    private ResultActions remove(long id, String bearer) throws Exception {
+        return mockMvc.perform(MockMvcRequestBuilders.delete("/api/listings/{id}", id)
+                .header(HttpHeaders.AUTHORIZATION, bearer));
     }
 
     private long createDirect(Book book, String title, int price) throws Exception {

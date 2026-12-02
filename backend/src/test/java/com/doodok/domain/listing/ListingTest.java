@@ -6,10 +6,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.doodok.global.exception.BusinessException;
 import com.doodok.global.exception.CommonErrorCode;
+import com.doodok.global.exception.ErrorCode;
+import java.util.List;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** 거래 방법 조합 규칙과 커서 해석. DB 없이 실행한다. */
 class ListingTest {
@@ -58,6 +62,35 @@ class ListingTest {
         }
         assertThatThrownBy(() -> ListingCursor.parse("5000_31", ListingSort.LATEST))
                 .isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    @DisplayName("예약 중이면 수정·삭제·숨김을 막고, 판매 완료면 수정·숨김을 막는다")
+    void blockedWhileReservedOrSold() {
+        Listing reserved = listingIn(ListingStatus.RESERVED);
+        assertErrorCode(() -> reserved.update("t", 1000, ConditionGrade.A, null, TradeMethod.DIRECT, "신촌역", null,
+                List.of()), ListingErrorCode.LISTING_NOT_EDITABLE);
+        assertErrorCode(reserved::delete, ListingErrorCode.LISTING_RESERVED);
+        assertErrorCode(() -> reserved.changeVisibility(true), ListingErrorCode.LISTING_NOT_EDITABLE);
+
+        Listing sold = listingIn(ListingStatus.SOLD);
+        assertErrorCode(() -> sold.changeVisibility(false), ListingErrorCode.LISTING_NOT_EDITABLE);
+        sold.delete();
+        assertThat(sold.getDeletedAt()).isNotNull();
+    }
+
+    private static Listing listingIn(ListingStatus status) {
+        Listing listing = Listing.create(null, null, "데미안", 5000, ConditionGrade.A, null, TradeMethod.DIRECT,
+                "신촌역", null, List.of());
+        ReflectionTestUtils.setField(listing, "status", status);
+        return listing;
+    }
+
+    private static void assertErrorCode(ThrowingCallable call, ErrorCode expected) {
+        assertThatThrownBy(call)
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(expected);
     }
 
     @Test

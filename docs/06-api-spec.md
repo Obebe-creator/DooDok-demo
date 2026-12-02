@@ -388,15 +388,17 @@
 
 #### PATCH `/listings/{listingId}` 판매글 수정
 - 판매자만, `ON_SALE` 상태에서만 수정 가능 (`409 LISTING_NOT_EDITABLE`)
+- 요청은 등록 요청에서 `bookId`를 뺀 전체 값이다. 보내지 않은 선택 값(`description`, `tradePlace`, `shippingFee`, `imageUrls`)은 비운다. 응답은 판매글 상세.
+- 수정·삭제·숨김 공통: 판매자가 아니면 `403 FORBIDDEN`, 남의 숨김 판매글은 상세와 같이 `404 LISTING_NOT_FOUND`
 
 #### DELETE `/listings/{listingId}` 판매글 삭제
-- 예약 중이면 삭제할 수 없다 (`409 LISTING_RESERVED`). 소프트 삭제.
+- 예약 중이면 삭제할 수 없다 (`409 LISTING_RESERVED`). 소프트 삭제. `204 No Content`
 
 #### PATCH `/listings/{listingId}/visibility` 숨김/다시 판매
 ```json
 { "hidden": true }
 ```
-- `ON_SALE ↔ HIDDEN`만 바꾼다. 예약·판매 완료 상태는 거래 API로만 바뀐다.
+- `ON_SALE ↔ HIDDEN`만 바꾼다. 예약·판매 완료 상태는 거래 API로만 바뀐다. (`409 LISTING_NOT_EDITABLE`) 응답은 판매글 상세.
 
 ### 3-6. 이미지
 

@@ -83,7 +83,7 @@ public class Listing extends BaseTimeEntity {
     private List<ListingImage> images = new ArrayList<>();
 
     /**
-     * 판매 중 상태로 만든다. 이미지 수(MAX_IMAGES 이하)는 요청 검증에서 막는다. 거래 방법별 필수 값이 맞지 않으면 INVALID_TRADE_OPTION.
+     * 판매 중 상태로 만든다. 이미지 순서는 보낸 순서. 이미지 수(MAX_IMAGES 이하)는 요청 검증에서 막는다. 거래 방법별 필수 값이 맞지 않으면 INVALID_TRADE_OPTION.
      *
      * <pre>
      * DIRECT   : 장소 필수, 배송비 없음
@@ -94,24 +94,59 @@ public class Listing extends BaseTimeEntity {
     public static Listing create(User seller, Book book, String title, int price, ConditionGrade conditionGrade,
             String description, TradeMethod tradeMethod, String tradePlace, Integer shippingFee,
             List<String> imageUrls) {
-        String place = blankToNull(tradePlace);
-        validateTradeOption(tradeMethod, place, shippingFee);
-
         Listing listing = new Listing();
         listing.seller = seller;
         listing.book = book;
-        listing.title = title.strip();
-        listing.price = price;
-        listing.conditionGrade = conditionGrade;
-        listing.description = blankToNull(description);
-        listing.tradeMethod = tradeMethod;
-        listing.tradePlace = place;
-        listing.shippingFee = shippingFee;
         listing.status = ListingStatus.ON_SALE;
-        for (int order = 0; order < imageUrls.size(); order++) {
-            listing.images.add(new ListingImage(listing, imageUrls.get(order), (short) order));
-        }
+        listing.update(title, price, conditionGrade, description, tradeMethod, tradePlace, shippingFee, imageUrls);
         return listing;
+    }
+
+    /** 판매 중일 때만 고칠 수 있다. 도서는 바꿀 수 없다. 검증 규칙은 create와 같다. */
+    public void update(String title, int price, ConditionGrade conditionGrade, String description,
+            TradeMethod tradeMethod, String tradePlace, Integer shippingFee, List<String> imageUrls) {
+        if (status != ListingStatus.ON_SALE) {
+            throw new BusinessException(ListingErrorCode.LISTING_NOT_EDITABLE);
+        }
+        String place = blankToNull(tradePlace);
+        validateTradeOption(tradeMethod, place, shippingFee);
+        this.title = title.strip();
+        this.price = price;
+        this.conditionGrade = conditionGrade;
+        this.description = blankToNull(description);
+        this.tradeMethod = tradeMethod;
+        this.tradePlace = place;
+        this.shippingFee = shippingFee;
+
+        // 같은 순서 자리는 주소만 바꾼다. 지우고 새로 넣으면 Hibernate가 INSERT를 DELETE보다 먼저 보내
+        // (listing_id, sort_order) 유니크 제약에 걸린다.
+        for (int order = 0; order < imageUrls.size(); order++) {
+            if (order < images.size()) {
+                images.get(order).changeUrl(imageUrls.get(order));
+            } else {
+                images.add(new ListingImage(this, imageUrls.get(order), (short) order));
+            }
+        }
+        while (images.size() > imageUrls.size()) {
+            images.remove(images.size() - 1);
+        }
+    }
+
+    /** 소프트 삭제. 예약 중이면 거래가 진행 중이므로 지울 수 없다. */
+    public void delete() {
+        if (status == ListingStatus.RESERVED) {
+            throw new BusinessException(ListingErrorCode.LISTING_RESERVED);
+        }
+        deletedAt = Instant.now();
+    }
+
+    /** 판매 중 ↔ 숨김만 바꾼다. 예약·판매 완료는 거래 API로만 바뀐다. */
+    public void changeVisibility(boolean hidden) {
+        if (status != ListingStatus.ON_SALE && status != ListingStatus.HIDDEN) {
+            throw new BusinessException(ListingErrorCode.LISTING_NOT_EDITABLE,
+                    "예약 중이거나 판매 완료된 판매글은 숨기거나 다시 올릴 수 없습니다.");
+        }
+        status = hidden ? ListingStatus.HIDDEN : ListingStatus.ON_SALE;
     }
 
     static void validateTradeOption(TradeMethod method, String place, Integer shippingFee) {

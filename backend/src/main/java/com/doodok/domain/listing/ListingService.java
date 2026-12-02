@@ -41,10 +41,42 @@ public class ListingService {
 
     /** 삭제됐거나, 남의 숨김 판매글이면 없는 것으로 본다. viewerId는 로그인하지 않았으면 null */
     public ListingDetailResponse get(Long listingId, Long viewerId) {
-        Listing listing = listingRepository.findDetailById(listingId)
+        return ListingDetailResponse.of(findVisible(listingId, viewerId), viewerId);
+    }
+
+    @Transactional
+    public ListingDetailResponse update(Long listingId, Long userId, ListingUpdateRequest request) {
+        Listing listing = findMine(listingId, userId);
+        listing.update(request.title(), request.price(), request.conditionGrade(), request.description(),
+                request.tradeMethod(), request.tradePlace(), request.shippingFee(), request.imageUrlsOrEmpty());
+        return ListingDetailResponse.of(listing, userId);
+    }
+
+    @Transactional
+    public void delete(Long listingId, Long userId) {
+        findMine(listingId, userId).delete();
+    }
+
+    @Transactional
+    public ListingDetailResponse changeVisibility(Long listingId, Long userId, boolean hidden) {
+        Listing listing = findMine(listingId, userId);
+        listing.changeVisibility(hidden);
+        return ListingDetailResponse.of(listing, userId);
+    }
+
+    private Listing findVisible(Long listingId, Long viewerId) {
+        return listingRepository.findDetailById(listingId)
                 .filter(found -> found.isVisibleTo(viewerId))
                 .orElseThrow(() -> new BusinessException(ListingErrorCode.LISTING_NOT_FOUND));
-        return ListingDetailResponse.of(listing, viewerId);
+    }
+
+    /** 남의 숨김 판매글은 상세처럼 404로 숨기고, 보이는 남의 판매글이면 403 */
+    private Listing findMine(Long listingId, Long userId) {
+        Listing listing = findVisible(listingId, userId);
+        if (!listing.isSoldBy(userId)) {
+            throw new BusinessException(CommonErrorCode.FORBIDDEN);
+        }
+        return listing;
     }
 
     public CursorResponse<ListingSummaryResponse> search(String query, Set<ListingStatus> statuses,

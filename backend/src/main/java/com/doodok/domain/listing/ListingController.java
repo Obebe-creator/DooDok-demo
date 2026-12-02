@@ -19,7 +19,9 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,7 +29,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 판매글. 목록·상세는 로그인 없이 볼 수 있고, 등록은 로그인한 회원만 할 수 있다. */
+/** 판매글. 목록·상세는 로그인 없이 볼 수 있고, 등록은 로그인한 회원만, 수정·삭제·숨김은 판매자만 할 수 있다. */
 @RestController
 @RequestMapping("/api/listings")
 @RequiredArgsConstructor
@@ -55,6 +57,51 @@ public class ListingController {
     public ListingDetailResponse get(@Parameter(hidden = true) @AuthenticationPrincipal User user,
             @PathVariable Long listingId) {
         return listingService.get(listingId, user == null ? null : user.getId());
+    }
+
+    @ApiResponse(responseCode = "200", description = "수정한 판매글 상세")
+    @ApiResponse(responseCode = "400", description = "요청 검증 실패, 거래 방법 조합 오류(INVALID_TRADE_OPTION)",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "403", description = "판매자가 아님",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "판매글 없음",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "판매 중이 아님(LISTING_NOT_EDITABLE)",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @PatchMapping("/{listingId}")
+    @SecurityRequirement(name = "bearerAuth")
+    public ListingDetailResponse update(@Parameter(hidden = true) @AuthenticationPrincipal User user,
+            @PathVariable Long listingId, @Valid @RequestBody ListingUpdateRequest request) {
+        return listingService.update(listingId, user.getId(), request);
+    }
+
+    @ApiResponse(responseCode = "204", description = "삭제됨 (소프트 삭제)")
+    @ApiResponse(responseCode = "403", description = "판매자가 아님",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "판매글 없음",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "예약 중(LISTING_RESERVED)",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @DeleteMapping("/{listingId}")
+    @SecurityRequirement(name = "bearerAuth")
+    public ResponseEntity<Void> delete(@Parameter(hidden = true) @AuthenticationPrincipal User user,
+            @PathVariable Long listingId) {
+        listingService.delete(listingId, user.getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @ApiResponse(responseCode = "200", description = "바뀐 판매글 상세. ON_SALE ↔ HIDDEN만 바꾼다.")
+    @ApiResponse(responseCode = "403", description = "판매자가 아님",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "판매글 없음",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "예약 중·판매 완료(LISTING_NOT_EDITABLE)",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @PatchMapping("/{listingId}/visibility")
+    @SecurityRequirement(name = "bearerAuth")
+    public ListingDetailResponse changeVisibility(@Parameter(hidden = true) @AuthenticationPrincipal User user,
+            @PathVariable Long listingId, @Valid @RequestBody ListingVisibilityRequest request) {
+        return listingService.changeVisibility(listingId, user.getId(), request.hidden());
     }
 
     @ApiResponse(responseCode = "200", description = "판매글 목록 (커서 페이지네이션)")
