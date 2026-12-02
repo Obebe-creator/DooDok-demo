@@ -51,7 +51,8 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, "/api/books/{bookId:\\d+}"),
                 // 판매글 목록·상세는 둘러보기용이라 로그인 없이 본다. 토큰이 있으면 isMine 계산에 쓴다.
                 paths.matcher(HttpMethod.GET, "/api/listings"),
-                paths.matcher(HttpMethod.GET, "/api/listings/{listingId:\\d+}"));
+                paths.matcher(HttpMethod.GET, "/api/listings/{listingId:\\d+}"),
+                paths.matcher(HttpMethod.GET, "/api/books/{bookId:\\d+}/listings"));
         http
                 .cors(cors -> cors.configurationSource(apiCorsConfigurationSource))
                 .csrf(csrf -> csrf.disable())

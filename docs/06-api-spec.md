@@ -282,7 +282,7 @@
 
 #### GET `/books/{bookId}/listings` 이 책의 판매 중 매물
 - 쿼리: `sort=price_asc|latest` (기본 `price_asc`), 커서 페이지네이션
-- 응답 항목은 매물 목록과 같다.
+- 응답 항목은 매물 목록과 같다. 없는 책이면 빈 목록을 준다.
 
 #### GET `/books/{bookId}/reviews` 이 책의 공개 독후감
 - `PUBLIC`만 반환한다. 스포일러 글은 `content` 대신 `hasSpoiler: true`와 미리보기 없이 내려주고, 상세 조회에서 본문을 보여준다.
@@ -399,6 +399,10 @@
 { "hidden": true }
 ```
 - `ON_SALE ↔ HIDDEN`만 바꾼다. 예약·판매 완료 상태는 거래 API로만 바뀐다. (`409 LISTING_NOT_EDITABLE`) 응답은 판매글 상세.
+
+#### GET `/users/me/listings` 내 판매글 목록
+- 쿼리: `status` (기본 전체, `HIDDEN` 포함), 커서 페이지네이션. 최신순.
+- 응답 항목은 매물 목록과 같다. 삭제한 판매글은 나오지 않는다.
 
 ### 3-6. 이미지
 

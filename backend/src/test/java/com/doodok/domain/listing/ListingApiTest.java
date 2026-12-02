@@ -297,6 +297,54 @@ class ListingApiTest {
     }
 
     @Test
+    @DisplayName("내 판매글은 숨김까지 내 것만 최신순으로 보여 주고, 지운 글은 빠진다")
+    void mine() throws Exception {
+        long onSale = createDirect(demian, "판매 중", 5000);
+        long hidden = createDirect(wheel, "숨김", 6000);
+        long deleted = createDirect(demian, "삭제", 7000);
+        visibility(hidden, sellerBearer, true).andExpect(status().isOk());
+        remove(deleted, sellerBearer).andExpect(status().isNoContent());
+        create(otherBearer, """
+                { "bookId": %d, "title": "남의 글", "price": 1000, "conditionGrade": "A",
+                  "tradeMethod": "DIRECT", "tradePlace": "신촌역" }
+                """.formatted(demian.getId())).andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/users/me/listings").header(HttpHeaders.AUTHORIZATION, sellerBearer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].id").value(hidden))
+                .andExpect(jsonPath("$.items[1].id").value(onSale));
+        mockMvc.perform(get("/api/users/me/listings").param("status", "HIDDEN")
+                        .header(HttpHeaders.AUTHORIZATION, sellerBearer))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].status").value("HIDDEN"));
+        mockMvc.perform(get("/api/users/me/listings")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("책별 매물은 로그인 없이 그 책의 판매 중인 글만 가격 낮은 순으로 보여 준다")
+    void byBook() throws Exception {
+        long expensive = createDirect(demian, "비싼 데미안", 7000);
+        long cheap = createDirect(demian, "싼 데미안", 3000);
+        long hidden = createDirect(demian, "숨긴 데미안", 1000);
+        createDirect(wheel, "수레바퀴", 2000);
+        visibility(hidden, sellerBearer, true).andExpect(status().isOk());
+
+        String body = mockMvc.perform(get("/api/books/{id}/listings", demian.getId()).param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(cheap))
+                .andExpect(jsonPath("$.hasNext").value(true))
+                .andReturn().getResponse().getContentAsString();
+        mockMvc.perform(get("/api/books/{id}/listings", demian.getId()).param("size", "1")
+                        .param("cursor", JsonPath.<String>read(body, "$.nextCursor")))
+                .andExpect(jsonPath("$.items[0].id").value(expensive))
+                .andExpect(jsonPath("$.hasNext").value(false));
+        mockMvc.perform(get("/api/books/{id}/listings", 999_999))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(0));
+    }
+
+    @Test
     @DisplayName("목록 요청 값을 검증한다")
     void listValidation() throws Exception {
         for (var params : List.of(
