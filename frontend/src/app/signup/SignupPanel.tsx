@@ -8,11 +8,11 @@ import {
   AuthHeading,
   authSideButtonClass,
   authSubmitClass,
-  ErrorNotice,
   PasswordField,
   SignupTerms,
   SocialAuthSlots,
 } from "@/components/auth";
+import { ErrorNotice } from "@/components/ui";
 import { ApiError, authApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthProvider";
 

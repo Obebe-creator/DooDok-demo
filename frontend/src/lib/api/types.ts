@@ -18,6 +18,13 @@ export type SignupResponse = Schemas["SignupResponse"];
 export type LoginRequest = Schemas["LoginRequest"];
 export type TokenResponse = Schemas["TokenResponse"];
 
+export type BookSearchResponse = Schemas["BookSearchResponse"];
+export type BookSearchItem = Schemas["Item"];
+export type BookResponse = Schemas["BookResponse"];
+export type ListingCreateRequest = Schemas["ListingCreateRequest"];
+export type ListingDetailResponse = Schemas["ListingDetailResponse"];
+export type TradeMethod = ListingCreateRequest["tradeMethod"];
+
 /** 프로필 이미지는 등록 전까지 null이다. 스펙에 nullable 표시가 없어 여기서 바로잡는다. */
 export type CurrentUser = Omit<Schemas["MeResponse"], "profileImageUrl"> & {
   profileImageUrl: string | null;

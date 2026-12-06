@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/books": {
         parameters: {
             query?: never;
@@ -116,6 +132,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/listings/{listingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put?: never;
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch: operations["update"];
+        trace?: never;
+    };
+    "/api/listings/{listingId}/visibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["changeVisibility"];
+        trace?: never;
+    };
     "/api/users/me": {
         parameters: {
             query?: never;
@@ -132,6 +180,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/me/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/books/{bookId}": {
         parameters: {
             query?: never;
@@ -139,7 +203,23 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get"];
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/books/{bookId}/listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["byBook"];
         put?: never;
         post?: never;
         delete?: never;
@@ -155,7 +235,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["search"];
+        get: operations["search_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -168,8 +248,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        BookRegisterRequest: {
-            isbn13: string;
+        ListingCreateRequest: {
+            /** Format: int64 */
+            bookId: number;
+            title: string;
+            /** Format: int32 */
+            price: number;
+            /** @enum {string} */
+            conditionGrade: "S" | "A" | "B" | "C";
+            description?: string;
+            /** @enum {string} */
+            tradeMethod: "DIRECT" | "DELIVERY" | "BOTH";
+            tradePlace?: string;
+            /** Format: int32 */
+            shippingFee?: number;
+            imageUrls?: string[];
         };
         ErrorResponse: {
             code: string;
@@ -179,6 +272,52 @@ export interface components {
         FieldErrorDetail: {
             field: string;
             reason: string;
+        };
+        BookInfo: {
+            /** Format: int64 */
+            id: number;
+            isbn13: string;
+            title: string;
+            author: string | null;
+            coverImageUrl: string | null;
+            /** Format: int32 */
+            listPrice: number | null;
+        };
+        Image: {
+            url: string;
+            /** Format: int32 */
+            sortOrder: number;
+        };
+        ListingDetailResponse: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** Format: int32 */
+            price: number;
+            /** @enum {string} */
+            conditionGrade: "S" | "A" | "B" | "C";
+            description: string | null;
+            /** @enum {string} */
+            status: "ON_SALE" | "RESERVED" | "SOLD" | "HIDDEN";
+            /** @enum {string} */
+            tradeMethod: "DIRECT" | "DELIVERY" | "BOTH";
+            tradePlace: string | null;
+            /** Format: int32 */
+            shippingFee: number | null;
+            images: components["schemas"]["Image"][];
+            book: components["schemas"]["BookInfo"];
+            seller: components["schemas"]["Seller"];
+            isMine: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        Seller: {
+            /** Format: int64 */
+            id: number;
+            nickname: string;
+        };
+        BookRegisterRequest: {
+            isbn13: string;
         };
         BookResponse: {
             /** Format: int64 */
@@ -241,12 +380,59 @@ export interface components {
             /** Format: int64 */
             expiresIn: number;
         };
+        ListingUpdateRequest: {
+            title: string;
+            /** Format: int32 */
+            price: number;
+            /** @enum {string} */
+            conditionGrade: "S" | "A" | "B" | "C";
+            description?: string;
+            /** @enum {string} */
+            tradeMethod: "DIRECT" | "DELIVERY" | "BOTH";
+            tradePlace?: string;
+            /** Format: int32 */
+            shippingFee?: number;
+            imageUrls?: string[];
+        };
+        ListingVisibilityRequest: {
+            hidden: boolean;
+        };
         MeResponse: {
             /** Format: int64 */
             id: number;
             email: string;
             nickname: string;
             profileImageUrl: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        BookSummary: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            author: string | null;
+        };
+        CursorResponseListingSummaryResponse: {
+            items: components["schemas"]["ListingSummaryResponse"][];
+            nextCursor: string;
+            hasNext: boolean;
+        };
+        ListingSummaryResponse: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** Format: int32 */
+            price: number;
+            /** @enum {string} */
+            conditionGrade: "S" | "A" | "B" | "C";
+            /** @enum {string} */
+            status: "ON_SALE" | "RESERVED" | "SOLD" | "HIDDEN";
+            /** @enum {string} */
+            tradeMethod: "DIRECT" | "DELIVERY" | "BOTH";
+            /** Format: int32 */
+            shippingFee: number | null;
+            thumbnailUrl: string | null;
+            book: components["schemas"]["BookSummary"];
             /** Format: date-time */
             createdAt: string;
         };
@@ -274,6 +460,93 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    search: {
+        parameters: {
+            query?: {
+                /** @description 판매글 제목, 책 제목·저자 검색 */
+                query?: string;
+                /** @description 판매 상태, 쉼표로 여러 개. 기본 ON_SALE (HIDDEN 불가) */
+                status?: ("ON_SALE" | "RESERVED" | "SOLD" | "HIDDEN")[];
+                /** @description 상태 등급, 쉼표로 여러 개 */
+                condition?: ("S" | "A" | "B" | "C")[];
+                /** @description DIRECT·DELIVERY는 둘 다 가능한(BOTH) 판매글도 포함 */
+                tradeMethod?: "DIRECT" | "DELIVERY" | "BOTH";
+                minPrice?: number;
+                maxPrice?: number;
+                /** @description latest(기본), price_asc, price_desc */
+                sort?: string;
+                /** @description 이전 응답의 nextCursor */
+                cursor?: string;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 판매글 목록 (커서 페이지네이션) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorResponseListingSummaryResponse"];
+                };
+            };
+            /** @description 요청 검증 실패, 잘못된 커서 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description 등록한 판매글 상세 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListingDetailResponse"];
+                };
+            };
+            /** @description 요청 검증 실패, 거래 방법 조합 오류(INVALID_TRADE_OPTION) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 도서 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     register: {
         parameters: {
             query?: never;
@@ -562,6 +835,199 @@ export interface operations {
             };
         };
     };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 판매글 상세. 로그인했으면 isMine이 채워진다. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListingDetailResponse"];
+                };
+            };
+            /** @description 판매글 없음 (삭제, 남의 숨김 판매글 포함) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 삭제됨 (소프트 삭제) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 판매자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 판매글 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 예약 중(LISTING_RESERVED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description 수정한 판매글 상세 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListingDetailResponse"];
+                };
+            };
+            /** @description 요청 검증 실패, 거래 방법 조합 오류(INVALID_TRADE_OPTION) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 판매자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 판매글 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 판매 중이 아님(LISTING_NOT_EDITABLE) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    changeVisibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListingVisibilityRequest"];
+            };
+        };
+        responses: {
+            /** @description 바뀐 판매글 상세. ON_SALE ↔ HIDDEN만 바꾼다. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListingDetailResponse"];
+                };
+            };
+            /** @description 판매자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 판매글 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 예약 중·판매 완료(LISTING_NOT_EDITABLE) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -591,7 +1057,42 @@ export interface operations {
             };
         };
     };
-    get: {
+    mine: {
+        parameters: {
+            query?: {
+                /** @description 판매 상태, 쉼표로 여러 개. 기본 전체 (HIDDEN 포함) */
+                status?: ("ON_SALE" | "RESERVED" | "SOLD" | "HIDDEN")[];
+                /** @description 이전 응답의 nextCursor */
+                cursor?: string;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 내 판매글 (숨김 포함, 최신순, 커서 페이지네이션) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorResponseListingSummaryResponse"];
+                };
+            };
+            /** @description 요청 검증 실패, 잘못된 커서 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -622,7 +1123,44 @@ export interface operations {
             };
         };
     };
-    search: {
+    byBook: {
+        parameters: {
+            query?: {
+                /** @description price_asc(기본), latest, price_desc */
+                sort?: string;
+                /** @description 이전 응답의 nextCursor */
+                cursor?: string;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                bookId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 이 책의 판매 중 매물 (커서 페이지네이션). 없는 책이면 빈 목록 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorResponseListingSummaryResponse"];
+                };
+            };
+            /** @description 요청 검증 실패, 잘못된 커서 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_1: {
         parameters: {
             query: {
                 query: string;

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { AuthField, AuthHeading, authSubmitClass, ErrorNotice, PasswordField, SocialAuthSlots } from "@/components/auth";
+import { AuthField, AuthHeading, authSubmitClass, PasswordField, SocialAuthSlots } from "@/components/auth";
+import { ErrorNotice } from "@/components/ui";
 import { useAuth } from "@/lib/auth/AuthProvider";
 
 const textLink = "font-bold text-accent-strong underline-offset-4 hover:text-brand hover:underline";

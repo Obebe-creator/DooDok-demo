@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isActivePath, tabNav } from "./nav";
+import { isActivePath, isFocusedPath, tabNav } from "./nav";
 
 const tabHrefs = tabNav.map(({ href }) => href);
 
@@ -23,5 +23,13 @@ describe("isActivePath", () => {
     expect(isActivePath("/listings/new", "/listings/new", siblings)).toBe(true);
     expect(isActivePath("/listings/new", "/listings", siblings)).toBe(false);
     expect(isActivePath("/listings/7", "/listings", siblings)).toBe(true);
+  });
+});
+
+describe("isFocusedPath", () => {
+  it("작성 화면만 해당하고 하위·이웃 경로는 아니다", () => {
+    expect(isFocusedPath("/listings/new")).toBe(true);
+    expect(isFocusedPath("/listings")).toBe(false);
+    expect(isFocusedPath("/listings/7")).toBe(false);
   });
 });
