@@ -1,24 +1,12 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { ArrowRightIcon, SearchIcon } from "@/components/icons";
-import { buttonClass, ConditionBadge, Container, Eyebrow } from "@/components/ui";
+import { Cover } from "@/components/listing/Cover";
+import { ListingCard } from "@/components/listing/ListingCard";
+import { PostedNotice } from "@/components/listing/PostedNotice";
+import { buttonClass, Container, Eyebrow } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { marginNotes, nearby, readingNote, shelf } from "./landingSamples";
-
-const won = (value: number) => `${value.toLocaleString("ko-KR")}원`;
-
-/** 색 블록으로 그린 책 표지. 실제 표지 이미지가 들어오기 전까지 쓴다. */
-function Cover({ title, author, color, className }: { title: string; author: string; color: string; className?: string }) {
-  return (
-    <div className={cn("flex flex-col justify-between rounded-xs p-4 text-[#fff6e3] shadow-cover", color, className)} aria-hidden="true">
-      <span className="font-bold leading-snug">{title}</span>
-      <span className="grid gap-2 text-[10px] text-[#fff6e3]/85">
-        <span className="h-px w-6 bg-[#fff6e3]/70" />
-        {author}
-      </span>
-    </div>
-  );
-}
 
 function MoreLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -34,6 +22,10 @@ const sunlight = "bg-brand bg-[linear-gradient(115deg,transparent_55%,rgb(244_21
 export default function Home() {
   return (
     <main>
+      {/* useSearchParams는 Suspense 안에 둬야 홈이 정적 페이지로 남는다. */}
+      <Suspense>
+        <PostedNotice />
+      </Suspense>
       <section className={cn(sunlight, "text-cream")}>
         <Container className="grid items-center gap-12 py-14 lg:grid-cols-[1fr_auto] md:py-24">
           <div className="grid gap-6">
@@ -84,23 +76,14 @@ export default function Home() {
           </div>
           <ul className="grid grid-cols-2 gap-x-5 gap-y-8 lg:grid-cols-4">
             {nearby.listings.map((item) => (
-              <li key={item.title} className="grid gap-3">
-                <div className="grid aspect-square place-items-center bg-cream-soft">
-                  <Cover {...item} className="aspect-[2/3] w-[55%]" />
-                </div>
-                <div className="grid gap-1">
-                  <p className="flex items-center gap-2 text-xs text-muted">
-                    <ConditionBadge grade={item.grade} />
-                    {item.place}
-                  </p>
-                  <h3 className="text-lg font-bold">{item.title}</h3>
-                  <p className="text-sm text-muted">{item.author}</p>
-                  <p className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="font-bold text-accent-strong">{item.discount}%</span>
-                    <span className="text-lg font-bold">{won(item.price)}</span>
-                    <s className="text-xs text-muted">정가 {won(item.listPrice)}</s>
-                  </p>
-                </div>
+              <li key={item.title}>
+                <ListingCard
+                  title={item.title}
+                  book={{ title: item.title, author: item.author, color: item.color, listPrice: item.listPrice }}
+                  grade={item.grade}
+                  meta={item.place}
+                  price={item.price}
+                />
               </li>
             ))}
           </ul>

@@ -1,5 +1,6 @@
 package com.doodok.global.response;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.function.Function;
 
@@ -9,8 +10,9 @@ import java.util.function.Function;
  * <pre>
  * { "items": [...], "nextCursor": "30", "hasNext": true }
  * </pre>
+ * 마지막 페이지면 nextCursor는 null이다.
  */
-public record CursorResponse<T>(List<T> items, String nextCursor, boolean hasNext) {
+public record CursorResponse<T>(List<T> items, @Schema(types = {"string", "null"}) String nextCursor, boolean hasNext) {
 
     public static <T> CursorResponse<T> of(List<T> items, String nextCursor, boolean hasNext) {
         return new CursorResponse<>(List.copyOf(items), nextCursor, hasNext);

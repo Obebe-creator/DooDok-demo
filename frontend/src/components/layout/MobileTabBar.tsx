@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
 import { ChatIcon, HomeIcon, PenIcon, PlusIcon, UserIcon } from "@/components/icons";
 import { cn } from "@/lib/cn";
-import { isActivePath, tabNav } from "./nav";
+import { isActivePath, isFocusedPath, tabNav } from "./nav";
 
 const icons: Record<(typeof tabNav)[number]["key"], ComponentType<SVGProps<SVGSVGElement>>> = {
   home: HomeIcon,
@@ -20,6 +20,7 @@ const tabHrefs = tabNav.map(({ href }) => href);
 /** 모바일(md 미만) 하단 고정 탭바 */
 export function MobileTabBar() {
   const pathname = usePathname();
+  if (isFocusedPath(pathname)) return null;
 
   return (
     <nav

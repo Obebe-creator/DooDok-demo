@@ -17,6 +17,13 @@ export const tabNav = [
   { key: "library", href: "/library", label: "내 서재" },
 ] as const;
 
+/** 작성 화면처럼 모바일에서 사이트 헤더·하단 탭바 대신 화면 자체의 상단 바와 하단 버튼을 쓰는 경로 */
+const focusedPaths = ["/listings/new"];
+
+export function isFocusedPath(pathname: string) {
+  return focusedPaths.includes(pathname);
+}
+
 /**
  * 현재 경로가 메뉴 경로에 속하는지 판단한다.
  * "/"는 홈에서만, 나머지는 하위 경로까지 포함한다. (/listings/12 → 중고거래)

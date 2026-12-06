@@ -2,14 +2,8 @@
 
 import { useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { EyeIcon, EyeOffIcon } from "@/components/icons";
+import { inputClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
-
-/** 인증 화면 입력칸 모양. 포커스되면 앰버 테두리가 켜진다. */
-export const authInputClass = cn(
-  "h-13 w-full min-w-0 rounded-xl border border-line bg-surface px-4 text-base font-normal text-foreground outline-none transition-shadow",
-  "placeholder:text-muted focus-visible:border-accent-strong focus-visible:ring-4 focus-visible:ring-accent/15",
-  "read-only:bg-background read-only:text-muted disabled:bg-background disabled:text-muted",
-);
 
 /** 입력칸 옆에 붙는 보조 버튼 (인증 코드 받기, 확인 등) */
 export const authSideButtonClass = cn(
@@ -32,7 +26,7 @@ export function AuthField({ label, hint, side, className, ...props }: AuthFieldP
     <label className="grid gap-2 text-sm font-medium text-foreground">
       {label}
       <span className="flex gap-2">
-        <input className={cn(authInputClass, className)} required {...props} />
+        <input className={cn(inputClass, className)} required {...props} />
         {side}
       </span>
       {hint && <span className="text-[13px] font-normal text-muted">{hint}</span>}
@@ -52,7 +46,7 @@ export function PasswordField({ label, hint, className, ...props }: Omit<AuthFie
         <input
           id={props.id ?? props.name}
           type={visible ? "text" : "password"}
-          className={cn(authInputClass, "pr-13", className)}
+          className={cn(inputClass, "pr-13", className)}
           required
           {...props}
         />

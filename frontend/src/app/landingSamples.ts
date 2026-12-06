@@ -21,11 +21,11 @@ export const shelf = {
 export const nearby = {
   summary: "역삼동 주변 3km · 오늘 올라온 매물 42권",
   listings: [
-    { title: "클린 코드", author: "로버트 C. 마틴", color: "bg-[#2e3b4e]", grade: "S", place: "역삼동 · 3분 전", discount: 45, price: 18000, listPrice: 33000 },
-    { title: "불편한 편의점", author: "김호연", color: "bg-[#4a5a46]", grade: "A", place: "성수동 · 8분 전", discount: 63, price: 5500, listPrice: 15000 },
-    { title: "아몬드", author: "손원평", color: "bg-[#a0502c]", grade: "S", place: "연남동 · 21분 전", discount: 62, price: 4500, listPrice: 12000 },
-    { title: "코스모스", author: "칼 세이건", color: "bg-[#7a5a3c]", grade: "B", place: "대치동 · 1시간 전", discount: 70, price: 6000, listPrice: 20000 },
-  ] satisfies (SampleBook & { grade: ConditionGrade; place: string; discount: number; price: number; listPrice: number })[],
+    { title: "클린 코드", author: "로버트 C. 마틴", color: "bg-[#2e3b4e]", grade: "S", place: "역삼동 · 3분 전", price: 18000, listPrice: 33000 },
+    { title: "불편한 편의점", author: "김호연", color: "bg-[#4a5a46]", grade: "A", place: "성수동 · 8분 전", price: 5500, listPrice: 15000 },
+    { title: "아몬드", author: "손원평", color: "bg-[#a0502c]", grade: "S", place: "연남동 · 21분 전", price: 4500, listPrice: 12000 },
+    { title: "코스모스", author: "칼 세이건", color: "bg-[#7a5a3c]", grade: "B", place: "대치동 · 1시간 전", price: 6000, listPrice: 20000 },
+  ] satisfies (SampleBook & { grade: ConditionGrade; place: string; price: number; listPrice: number })[],
 };
 
 /** AI Reading Note → 월간 독서 리포트·추천 API */

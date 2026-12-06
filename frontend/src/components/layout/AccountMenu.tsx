@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { ErrorNotice } from "@/components/auth";
+import { ErrorNotice } from "@/components/ui";
 import { useAuth, type AuthState } from "@/lib/auth/AuthProvider";
 
 type Authenticated = Extract<AuthState, { status: "authenticated" }>;

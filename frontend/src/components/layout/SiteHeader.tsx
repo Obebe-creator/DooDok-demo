@@ -6,8 +6,9 @@ import { SearchIcon } from "@/components/icons";
 import { Container } from "@/components/ui";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/cn";
+import { useTrackInSiteNavigation } from "@/lib/inSiteNavigation";
 import { AccountMenu } from "./AccountMenu";
-import { isActivePath, mainNav } from "./nav";
+import { isActivePath, isFocusedPath, mainNav } from "./nav";
 
 const mainHrefs = mainNav.map(({ href }) => href);
 
@@ -29,9 +30,10 @@ function AccountLink() {
 
 export function SiteHeader() {
   const pathname = usePathname();
+  useTrackInSiteNavigation();
 
   return (
-    <header className="bg-brand text-cream">
+    <header className={cn("bg-brand text-cream", isFocusedPath(pathname) && "hidden md:block")}>
       <Container className="flex h-16 items-center justify-between gap-6 md:h-20">
         <Link href="/" aria-label="두독 홈" className="text-2xl font-bold">
           DooDok.
