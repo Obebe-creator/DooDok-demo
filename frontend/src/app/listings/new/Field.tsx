@@ -29,8 +29,14 @@ export function Field({ label, as = "div", htmlFor, optional, counter, error, er
 
   if (as === "fieldset") {
     // legend는 fieldset의 첫 자식이어야 묶음의 이름이 된다. 그래서 라벨 줄(div)에 넣지 않는다.
+    // fieldset 기본 역할(group)은 aria-invalid를 지원하지 않아 radiogroup으로 둔다. (이 묶음은 라디오만 담는다)
     return (
-      <fieldset className="grid gap-2" aria-describedby={error ? errorId : undefined}>
+      <fieldset
+        role="radiogroup"
+        className="grid gap-2"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+      >
         <legend className="mb-2 text-[15px] font-medium">{text}</legend>
         {children}
         {error && <p id={errorId} className="text-[13px] text-danger">{error}</p>}

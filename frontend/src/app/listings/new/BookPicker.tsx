@@ -72,6 +72,8 @@ export function BookPicker({ inputId, book, onChange, invalid, describedBy }: Bo
         <button
           type="button"
           onClick={() => onChange(null)}
+          id={inputId}
+          aria-describedby={describedBy}
           className="shrink-0 text-sm font-medium text-accent-strong underline underline-offset-4 hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
         >
           <span className="md:hidden">변경</span>

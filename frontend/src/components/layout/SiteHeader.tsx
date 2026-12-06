@@ -6,6 +6,7 @@ import { SearchIcon } from "@/components/icons";
 import { Container } from "@/components/ui";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/cn";
+import { useTrackInSiteNavigation } from "@/lib/inSiteNavigation";
 import { AccountMenu } from "./AccountMenu";
 import { isActivePath, isFocusedPath, mainNav } from "./nav";
 
@@ -29,6 +30,7 @@ function AccountLink() {
 
 export function SiteHeader() {
   const pathname = usePathname();
+  useTrackInSiteNavigation();
 
   return (
     <header className={cn("bg-brand text-cream", isFocusedPath(pathname) && "hidden md:block")}>

@@ -414,7 +414,7 @@ export interface components {
         };
         CursorResponseListingSummaryResponse: {
             items: components["schemas"]["ListingSummaryResponse"][];
-            nextCursor: string;
+            nextCursor: string | null;
             hasNext: boolean;
         };
         ListingSummaryResponse: {
