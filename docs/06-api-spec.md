@@ -225,9 +225,11 @@
 
 #### PATCH `/users/me` 내 정보 수정
 ```json
-{ "nickname": "책읽는호랑이", "profileImageUrl": "https://..." }
+{ "nickname": "책읽는호랑이" }
 ```
-- 보낸 필드만 수정한다.
+- 응답은 `GET /users/me`와 같다.
+- 닉네임 규칙은 가입과 같다 (2~12자 한글·영문·숫자·밑줄). 다른 회원이 쓰는 닉네임이면 `409 DUPLICATE_NICKNAME`. 지금 닉네임 그대로면 그냥 성공
+- 프로필 사진(`profileImageUrl`)은 이미지 업로드를 만들 때 추가한다.
 
 #### GET `/users/{userId}` 다른 회원 프로필
 ```json

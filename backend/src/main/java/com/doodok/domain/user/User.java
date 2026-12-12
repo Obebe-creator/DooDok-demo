@@ -57,4 +57,8 @@ public class User extends BaseTimeEntity {
     public static User create(String email, String passwordHash, String nickname) {
         return new User(email, passwordHash, nickname, UserRole.USER);
     }
+
+    public void changeNickname(String nickname) {
+        this.nickname = nickname;
+    }
 }
