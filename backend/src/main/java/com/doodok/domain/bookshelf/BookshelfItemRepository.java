@@ -1,0 +1,49 @@
+package com.doodok.domain.bookshelf;
+
+import jakarta.persistence.LockModeType;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.domain.Limit;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+public interface BookshelfItemRepository extends JpaRepository<BookshelfItem, Long> {
+
+    boolean existsByUserIdAndBookId(Long userId, Long bookId);
+
+    /**
+     * 바꾸거나 뺄 항목을 행 잠금으로 가져온다. 동시에 PATCH하면 뒤 요청이 앞 요청의 결과를 보고 바꾼다.
+     * 책은 지연 로딩한다. join fetch하면 books 행까지 잠긴다.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select i from BookshelfItem i where i.id = :id and i.user.id = :userId")
+    Optional<BookshelfItem> findMineForUpdate(@Param("id") Long id, @Param("userId") Long userId);
+
+    /** 최신순. cursorId보다 작은 id만. 첫 페이지는 Long.MAX_VALUE를 넘긴다. */
+    @Query("""
+            select i from BookshelfItem i join fetch i.book
+            where i.user.id = :userId and i.status = :status and i.id < :cursorId
+            order by i.id desc""")
+    List<BookshelfItem> findPage(@Param("userId") Long userId, @Param("status") BookshelfStatus status,
+            @Param("cursorId") long cursorId, Limit limit);
+
+    /** 판매 중(삭제 제외) 매물만 센다. 매물이 없는 책은 결과에 없다. */
+    @Query("""
+            select new com.doodok.domain.bookshelf.BookListingStats(l.book.id, count(l), min(l.price))
+            from Listing l
+            where l.book.id in :bookIds and l.status = com.doodok.domain.listing.ListingStatus.ON_SALE
+              and l.deletedAt is null
+            group by l.book.id""")
+    List<BookListingStats> listingStats(@Param("bookIds") Collection<Long> bookIds);
+
+    /** 두 칸을 한 쿼리로 센다. 따로 세면 그 사이 칸을 옮긴 항목이 양쪽에 잡힐 수 있다. */
+    @Query("""
+            select new com.doodok.domain.bookshelf.BookshelfCountsResponse(
+                coalesce(sum(case when i.status = com.doodok.domain.bookshelf.BookshelfStatus.WANT_TO_READ then 1 else 0 end), 0),
+                coalesce(sum(case when i.status = com.doodok.domain.bookshelf.BookshelfStatus.READ then 1 else 0 end), 0))
+            from BookshelfItem i where i.user.id = :userId""")
+    BookshelfCountsResponse counts(@Param("userId") Long userId);
+}
