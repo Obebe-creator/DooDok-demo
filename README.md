@@ -51,7 +51,7 @@ docker compose up -d
 
 포트는 `127.0.0.1`에만 열린다. (같은 네트워크의 다른 기기에서 접근 불가)
 
-**샘플 데이터**: 백엔드를 한 번 실행해 테이블을 만든 뒤 넣는다. 다시 실행하면 샘플만 지우고 새로 넣는다. 계정은 `seller1@example.com`·`seller2@example.com`·`buyer@example.com`, 비밀번호는 모두 `Password1!`이다.
+**샘플 데이터**: 백엔드를 한 번 실행해 테이블을 만든 뒤 넣는다. 다시 실행하면 샘플만 지우고 새로 넣는다. 계정은 `testseller001~010@example.com`·`testbuyer001~010@example.com`, 비밀번호는 모두 `testtest00!`이다.
 ```bash
 docker exec -i doodok-postgres psql -v ON_ERROR_STOP=1 -U doodok -d doodok < docker/postgres/seed/dev-seed.sql
 ```
