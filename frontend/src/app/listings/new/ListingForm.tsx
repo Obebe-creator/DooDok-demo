@@ -78,10 +78,10 @@ export function ListingForm() {
 
     setSubmitting(true);
     try {
-      await listingApi.create(toCreateRequest(values));
+      const created = await listingApi.create(toCreateRequest(values));
       setSubmitted(true);
-      // shortcut: 판매글 상세(/listings/{id})가 아직 없어 홈으로 보낸다. 상세 화면을 만들면 응답의 id로 이동한다.
-      router.push("/?posted=1");
+      // 뒤로 가기로 빈 작성 폼에 돌아오지 않게 replace
+      router.replace(`/listings/${created.id}`);
     } catch (cause) {
       setSubmitting(false);
       if (!(cause instanceof ApiError)) return setFormError(cause);

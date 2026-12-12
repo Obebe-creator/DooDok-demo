@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ArrowRightIcon, SearchIcon } from "@/components/icons";
 import { Cover } from "@/components/listing/Cover";
 import { ListingCard } from "@/components/listing/ListingCard";
-import { PostedNotice } from "@/components/listing/PostedNotice";
 import { buttonClass, Container, Eyebrow } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { marginNotes, nearby, readingNote, shelf } from "./landingSamples";
@@ -22,10 +21,6 @@ const sunlight = "bg-brand bg-[linear-gradient(115deg,transparent_55%,rgb(244_21
 export default function Home() {
   return (
     <main>
-      {/* useSearchParams는 Suspense 안에 둬야 홈이 정적 페이지로 남는다. */}
-      <Suspense>
-        <PostedNotice />
-      </Suspense>
       <section className={cn(sunlight, "text-cream")}>
         <Container className="grid items-center gap-12 py-14 lg:grid-cols-[1fr_auto] md:py-24">
           <div className="grid gap-6">
