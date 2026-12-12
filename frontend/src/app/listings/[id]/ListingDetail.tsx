@@ -15,7 +15,7 @@ type Load = { status: "loading" } | { status: "ready"; listing: ListingDetailRes
 
 /** 판매글 상세. 로그인 확인이 끝난 뒤 불러와야 isMine이 맞게 온다. */
 export function ListingDetail({ id }: { id: number }) {
-  const { state: auth } = useAuth();
+  const { state: auth, retryRestore } = useAuth();
   const router = useRouter();
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -25,7 +25,8 @@ export function ListingDetail({ id }: { id: number }) {
   const signedIn = auth.status === "authenticated";
 
   useEffect(() => {
-    if (auth.status === "loading") return;
+    // 복원 실패를 비로그인으로 보고 조회하면 내 숨긴 글이 404로 보인다.
+    if (auth.status === "loading" || auth.status === "restoreError") return;
     let current = true;
     setLoad({ status: "loading" });
     listingApi.get(id, signedIn).then(
@@ -36,6 +37,15 @@ export function ListingDetail({ id }: { id: number }) {
       current = false;
     };
   }, [id, auth.status, signedIn, attempt]);
+
+  if (auth.status === "restoreError") {
+    return (
+      <Container className="grid max-w-md gap-4 py-16">
+        <ErrorNotice error={auth.error} />
+        <Button size="lg" onClick={() => void retryRestore()}>다시 확인</Button>
+      </Container>
+    );
+  }
 
   if (load.status === "loading") {
     return <Container className="py-16"><p role="status" className="text-sm text-muted">판매글을 불러오는 중입니다.</p></Container>;
