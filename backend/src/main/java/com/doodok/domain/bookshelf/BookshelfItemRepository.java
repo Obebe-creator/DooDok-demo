@@ -1,10 +1,12 @@
 package com.doodok.domain.bookshelf;
 
+import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -12,8 +14,13 @@ public interface BookshelfItemRepository extends JpaRepository<BookshelfItem, Lo
 
     boolean existsByUserIdAndBookId(Long userId, Long bookId);
 
-    @Query("select i from BookshelfItem i join fetch i.book where i.id = :id and i.user.id = :userId")
-    Optional<BookshelfItem> findMine(@Param("id") Long id, @Param("userId") Long userId);
+    /**
+     * 바꾸거나 뺄 항목을 행 잠금으로 가져온다. 동시에 PATCH하면 뒤 요청이 앞 요청의 결과를 보고 바꾼다.
+     * 책은 지연 로딩한다. join fetch하면 books 행까지 잠긴다.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select i from BookshelfItem i where i.id = :id and i.user.id = :userId")
+    Optional<BookshelfItem> findMineForUpdate(@Param("id") Long id, @Param("userId") Long userId);
 
     /** 최신순. cursorId보다 작은 id만. 첫 페이지는 Long.MAX_VALUE를 넘긴다. */
     @Query("""
@@ -32,5 +39,11 @@ public interface BookshelfItemRepository extends JpaRepository<BookshelfItem, Lo
             group by l.book.id""")
     List<BookListingStats> listingStats(@Param("bookIds") Collection<Long> bookIds);
 
-    long countByUserIdAndStatus(Long userId, BookshelfStatus status);
+    /** 두 칸을 한 쿼리로 센다. 따로 세면 그 사이 칸을 옮긴 항목이 양쪽에 잡힐 수 있다. */
+    @Query("""
+            select new com.doodok.domain.bookshelf.BookshelfCountsResponse(
+                coalesce(sum(case when i.status = com.doodok.domain.bookshelf.BookshelfStatus.WANT_TO_READ then 1 else 0 end), 0),
+                coalesce(sum(case when i.status = com.doodok.domain.bookshelf.BookshelfStatus.READ then 1 else 0 end), 0))
+            from BookshelfItem i where i.user.id = :userId""")
+    BookshelfCountsResponse counts(@Param("userId") Long userId);
 }

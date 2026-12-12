@@ -40,9 +40,7 @@ public class BookshelfService {
     }
 
     public BookshelfCountsResponse counts(Long userId) {
-        return new BookshelfCountsResponse(
-                bookshelfItemRepository.countByUserIdAndStatus(userId, BookshelfStatus.WANT_TO_READ),
-                bookshelfItemRepository.countByUserIdAndStatus(userId, BookshelfStatus.READ));
+        return bookshelfItemRepository.counts(userId);
     }
 
     @Transactional
@@ -79,7 +77,7 @@ public class BookshelfService {
 
     /** 남의 항목도 없는 것으로 본다. */
     private BookshelfItem findMine(Long userId, Long itemId) {
-        return bookshelfItemRepository.findMine(itemId, userId)
+        return bookshelfItemRepository.findMineForUpdate(itemId, userId)
                 .orElseThrow(() -> new BusinessException(BookshelfErrorCode.BOOKSHELF_ITEM_NOT_FOUND));
     }
 
