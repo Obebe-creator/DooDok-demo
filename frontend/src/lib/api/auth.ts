@@ -12,6 +12,7 @@ import type {
   SignupResponse,
   SignupTokenResponse,
   TokenResponse,
+  UserUpdateRequest,
 } from "./types";
 
 /** 인증 API. 엔드포인트는 docs/06-api-spec.md 2. 인증 */
@@ -55,5 +56,9 @@ export const authApi = {
 
   me() {
     return request<CurrentUser>("/api/users/me", { auth: true });
+  },
+
+  updateMe(body: UserUpdateRequest) {
+    return request<CurrentUser>("/api/users/me", { method: "PATCH", body, auth: true });
   },
 };

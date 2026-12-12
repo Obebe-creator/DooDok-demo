@@ -10,7 +10,7 @@ type Authenticated = Extract<AuthState, { status: "authenticated" }>;
 
 const itemClass = "block w-full rounded-lg px-3 py-2 text-left text-sm text-foreground hover:bg-cream-soft focus-visible:outline-2 focus-visible:outline-accent-strong disabled:text-muted disabled:hover:bg-transparent";
 
-/** 헤더의 프로필 원. 누르면 계정 정보, 내 서재, 로그아웃 메뉴가 열린다. */
+/** 헤더의 프로필 원. 누르면 계정 정보, 프로필, 내 판매글, 로그아웃 메뉴가 열린다. 내 서재는 상단 메뉴에 있다. */
 export function AccountMenu({ state }: { state: Authenticated }) {
   const { logout } = useAuth();
   const router = useRouter();
@@ -79,7 +79,12 @@ export function AccountMenu({ state }: { state: Authenticated }) {
             {profile.status === "ready" && <p className="truncate text-xs text-muted">{profile.user.email}</p>}
           </div>
           <hr className="border-line" />
-          <Link href="/library" className={itemClass}>내 서재</Link>
+          <Link href="/profile" className={itemClass}>프로필</Link>
+          {/* shortcut: 내 판매글 화면이 아직 없어 막아 둔다. 화면을 만들면 링크로 바꾼다. */}
+          <button type="button" className={itemClass} disabled>
+            내 판매글 <span className="text-xs">준비 중</span>
+          </button>
+          <hr className="border-line" />
           <button type="button" className={itemClass} disabled={pending} onClick={() => void signOut()}>
             {pending ? "로그아웃 중…" : "로그아웃"}
           </button>

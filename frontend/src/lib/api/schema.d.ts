@@ -148,6 +148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["update"];
+        trace?: never;
+    };
     "/api/users/me/bookshelf/{itemId}": {
         parameters: {
             query?: never;
@@ -161,7 +177,7 @@ export interface paths {
         delete: operations["remove"];
         options?: never;
         head?: never;
-        patch: operations["update"];
+        patch: operations["update_1"];
         trace?: never;
     };
     "/api/listings/{listingId}": {
@@ -177,7 +193,7 @@ export interface paths {
         delete: operations["delete"];
         options?: never;
         head?: never;
-        patch: operations["update_1"];
+        patch: operations["update_2"];
         trace?: never;
     };
     "/api/listings/{listingId}/visibility": {
@@ -194,22 +210,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["changeVisibility"];
-        trace?: never;
-    };
-    "/api/users/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["me"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/users/me/listings": {
@@ -456,6 +456,18 @@ export interface components {
             /** Format: int64 */
             expiresIn: number;
         };
+        UserUpdateRequest: {
+            nickname: string;
+        };
+        MeResponse: {
+            /** Format: int64 */
+            id: number;
+            email: string;
+            nickname: string;
+            profileImageUrl: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
         BookshelfUpdateRequest: {
             /** @enum {string|null} */
             status: "WANT_TO_READ" | "READ" | null;
@@ -477,15 +489,6 @@ export interface components {
         };
         ListingVisibilityRequest: {
             hidden: boolean;
-        };
-        MeResponse: {
-            /** Format: int64 */
-            id: number;
-            email: string;
-            nickname: string;
-            profileImageUrl: string;
-            /** Format: date-time */
-            createdAt: string;
         };
         BookSummary: {
             /** Format: int64 */
@@ -1012,6 +1015,77 @@ export interface operations {
             };
         };
     };
+    me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 현재 사용자 정보 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Access Token 누락·만료·무효 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description 수정한 내 정보 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description 닉네임 형식 오류 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 이미 사용 중인 닉네임 (DUPLICATE_NICKNAME) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     remove: {
         parameters: {
             query?: never;
@@ -1041,7 +1115,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1154,7 +1228,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1260,35 +1334,6 @@ export interface operations {
             };
             /** @description 예약 중·판매 완료(LISTING_NOT_EDITABLE) */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    me: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 현재 사용자 정보 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["MeResponse"];
-                };
-            };
-            /** @description Access Token 누락·만료·무효 */
-            401: {
                 headers: {
                     [name: string]: unknown;
                 };
