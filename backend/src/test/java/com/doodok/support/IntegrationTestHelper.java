@@ -2,6 +2,7 @@ package com.doodok.support;
 
 import com.doodok.domain.auth.EmailVerificationService;
 import com.doodok.domain.book.BookRepository;
+import com.doodok.domain.bookshelf.BookshelfItemRepository;
 import com.doodok.domain.listing.ListingRepository;
 import com.doodok.domain.user.UserRepository;
 import org.springframework.data.redis.core.RedisCallback;
@@ -17,11 +18,12 @@ public class IntegrationTestHelper {
     private final BookRepository bookRepository;
     private final FakeBookSearchClient bookSearchClient;
     private final ListingRepository listingRepository;
+    private final BookshelfItemRepository bookshelfItemRepository;
 
     public IntegrationTestHelper(UserRepository userRepository, StringRedisTemplate redis,
             FakeEmailSender emailSender, EmailVerificationService emailVerificationService,
             BookRepository bookRepository, FakeBookSearchClient bookSearchClient,
-            ListingRepository listingRepository) {
+            ListingRepository listingRepository, BookshelfItemRepository bookshelfItemRepository) {
         this.userRepository = userRepository;
         this.redis = redis;
         this.emailSender = emailSender;
@@ -29,6 +31,7 @@ public class IntegrationTestHelper {
         this.bookRepository = bookRepository;
         this.bookSearchClient = bookSearchClient;
         this.listingRepository = listingRepository;
+        this.bookshelfItemRepository = bookshelfItemRepository;
     }
 
     /** 이메일 인증을 끝까지 진행하고 signupToken을 돌려준다. email은 정규화(소문자)된 값을 넣는다. */
@@ -38,8 +41,9 @@ public class IntegrationTestHelper {
         return emailVerificationService.confirm(email, code).signupToken();
     }
 
-    /** DB, Redis, 보낸 메일 기록, 가짜 도서 검색 데이터를 모두 비운다. 외래 키 때문에 판매글부터 지운다. */
+    /** DB, Redis, 보낸 메일 기록, 가짜 도서 검색 데이터를 모두 비운다. 외래 키 때문에 서재·판매글부터 지운다. */
     public void cleanUp() {
+        bookshelfItemRepository.deleteAllInBatch();
         listingRepository.deleteAllInBatch(); // listing_images는 ON DELETE CASCADE로 함께 지워진다.
         bookRepository.deleteAllInBatch();
         bookSearchClient.clear();
