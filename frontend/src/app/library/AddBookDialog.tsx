@@ -104,9 +104,10 @@ export function AddBookDialog({ open, initialStatus, onClose }: AddBookDialogPro
         close();
       }}
       onClick={(event) => event.target === event.currentTarget && close()}
-      className="mb-0 mt-auto max-h-[90svh] w-full max-w-none rounded-t-3xl bg-surface p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-foreground shadow-card backdrop:bg-brand-deep/45 md:m-auto md:max-w-[480px] md:rounded-2xl md:p-7"
+      className="mb-0 mt-auto max-h-[90svh] w-full max-w-none rounded-t-3xl bg-surface p-0 text-foreground shadow-card backdrop:bg-brand-deep/45 md:m-auto md:max-w-[480px] md:rounded-2xl"
     >
-      <div className="grid gap-5">
+      {/* 여백은 안쪽 div에 둔다. dialog 자체에 두면 여백 클릭도 바깥 클릭(target === currentTarget)으로 잡혀 닫힌다. */}
+      <div className="grid gap-5 p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:p-7">
         <div className="flex items-center justify-between gap-3">
           <h2 id={titleId} className="text-[22px] font-bold">책 담기</h2>
           <button

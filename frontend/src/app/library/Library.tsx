@@ -24,6 +24,7 @@ export function Library() {
   useEffect(() => {
     let current = true;
     setLoad({ status: "loading" });
+    setMore({ pending: false, error: null });
     bookshelfApi.list(tab).then(
       (page) => current && setLoad({ status: "ready", shelf: page }),
       (error) => current && setLoad({ status: "error", error }),
@@ -41,7 +42,12 @@ export function Library() {
     setMore({ pending: true, error: null });
     try {
       const page = await bookshelfApi.list(tab, shelf.nextCursor);
-      setLoad({ status: "ready", shelf: { ...page, items: [...shelf.items, ...page.items] } });
+      // 기다리는 사이 탭을 바꿨거나 다시 불러왔으면 이 결과는 버린다.
+      setLoad((previous) =>
+        previous.status === "ready" && previous.shelf === shelf
+          ? { status: "ready", shelf: { ...page, items: [...shelf.items, ...page.items] } }
+          : previous,
+      );
       setMore({ pending: false, error: null });
     } catch (error) {
       setMore({ pending: false, error });
