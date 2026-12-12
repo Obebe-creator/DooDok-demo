@@ -25,6 +25,14 @@ export type ListingCreateRequest = Schemas["ListingCreateRequest"];
 export type ListingDetailResponse = Schemas["ListingDetailResponse"];
 export type TradeMethod = ListingCreateRequest["tradeMethod"];
 
+export type BookshelfItem = Schemas["BookshelfItemResponse"];
+export type BookshelfStatus = BookshelfItem["status"];
+export type BookshelfPage = Schemas["CursorResponseBookshelfItemResponse"];
+export type BookshelfCounts = Schemas["BookshelfCountsResponse"];
+export type BookshelfAddRequest = Schemas["BookshelfAddRequest"];
+/** 보낸 값만 바꾸므로 모두 선택이다. (스펙은 nullable 필수로 생성된다) */
+export type BookshelfUpdateRequest = Partial<Schemas["BookshelfUpdateRequest"]>;
+
 /** 프로필 이미지는 등록 전까지 null이다. 스펙에 nullable 표시가 없어 여기서 바로잡는다. */
 export type CurrentUser = Omit<Schemas["MeResponse"], "profileImageUrl"> & {
   profileImageUrl: string | null;

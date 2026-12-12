@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/users/me/bookshelf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listings": {
         parameters: {
             query?: never;
@@ -132,6 +148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/me/bookshelf/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["remove"];
+        options?: never;
+        head?: never;
+        patch: operations["update"];
+        trace?: never;
+    };
     "/api/listings/{listingId}": {
         parameters: {
             query?: never;
@@ -145,7 +177,7 @@ export interface paths {
         delete: operations["delete"];
         options?: never;
         head?: never;
-        patch: operations["update"];
+        patch: operations["update_1"];
         trace?: never;
     };
     "/api/listings/{listingId}/visibility": {
@@ -188,6 +220,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["mine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/me/bookshelf/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["counts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -248,6 +296,43 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        BookshelfAddRequest: {
+            /** Format: int64 */
+            bookId: number;
+            /** @enum {string} */
+            status: "WANT_TO_READ" | "READ";
+            notifyOnListing?: boolean | null;
+        };
+        ErrorResponse: {
+            code: string;
+            message: string;
+            errors: components["schemas"]["FieldErrorDetail"][];
+        };
+        FieldErrorDetail: {
+            field: string;
+            reason: string;
+        };
+        BookshelfBook: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            author: string | null;
+            coverImageUrl: string | null;
+        };
+        BookshelfItemResponse: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            status: "WANT_TO_READ" | "READ";
+            notifyOnListing: boolean;
+            book: components["schemas"]["BookshelfBook"];
+            /** Format: int64 */
+            onSaleCount: number;
+            /** Format: int32 */
+            lowestPrice: number | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
         ListingCreateRequest: {
             /** Format: int64 */
             bookId: number;
@@ -263,15 +348,6 @@ export interface components {
             /** Format: int32 */
             shippingFee?: number;
             imageUrls?: string[];
-        };
-        ErrorResponse: {
-            code: string;
-            message: string;
-            errors: components["schemas"]["FieldErrorDetail"][];
-        };
-        FieldErrorDetail: {
-            field: string;
-            reason: string;
         };
         BookInfo: {
             /** Format: int64 */
@@ -380,6 +456,11 @@ export interface components {
             /** Format: int64 */
             expiresIn: number;
         };
+        BookshelfUpdateRequest: {
+            /** @enum {string|null} */
+            status: "WANT_TO_READ" | "READ" | null;
+            notifyOnListing: boolean | null;
+        };
         ListingUpdateRequest: {
             title: string;
             /** Format: int32 */
@@ -436,6 +517,17 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        CursorResponseBookshelfItemResponse: {
+            items: components["schemas"]["BookshelfItemResponse"][];
+            nextCursor: string | null;
+            hasNext: boolean;
+        };
+        BookshelfCountsResponse: {
+            /** Format: int64 */
+            wantToRead: number;
+            /** Format: int64 */
+            read: number;
+        };
         BookSearchResponse: {
             items: components["schemas"]["Item"][];
             /** Format: int32 */
@@ -460,6 +552,91 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list: {
+        parameters: {
+            query: {
+                status: "WANT_TO_READ" | "READ";
+                /** @description 이전 응답의 nextCursor */
+                cursor?: string;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 칸별 최신순 (커서 페이지네이션) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorResponseBookshelfItemResponse"];
+                };
+            };
+            /** @description 요청 검증 실패, 잘못된 커서 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookshelfAddRequest"];
+            };
+        };
+        responses: {
+            /** @description 담은 항목 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookshelfItemResponse"];
+                };
+            };
+            /** @description 요청 검증 실패 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 도서 없음(BOOK_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 이미 담긴 책(BOOKSHELF_ITEM_EXISTS) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     search: {
         parameters: {
             query?: {
@@ -835,6 +1012,70 @@ export interface operations {
             };
         };
     };
+    remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 서재에서 뺐음 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 서재에 없음(BOOKSHELF_ITEM_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                itemId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookshelfUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description 바뀐 항목. 읽은 책으로 옮기면 입고 알림은 꺼진다. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookshelfItemResponse"];
+                };
+            };
+            /** @description 서재에 없음(BOOKSHELF_ITEM_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get: {
         parameters: {
             query?: never;
@@ -913,7 +1154,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1088,6 +1329,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 칸별 권수 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookshelfCountsResponse"];
                 };
             };
         };
