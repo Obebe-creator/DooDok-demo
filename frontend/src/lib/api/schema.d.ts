@@ -301,7 +301,6 @@ export interface components {
             bookId: number;
             /** @enum {string} */
             status: "WANT_TO_READ" | "READ";
-            notifyOnListing?: boolean | null;
         };
         ErrorResponse: {
             code: string;
@@ -324,7 +323,6 @@ export interface components {
             id: number;
             /** @enum {string} */
             status: "WANT_TO_READ" | "READ";
-            notifyOnListing: boolean;
             book: components["schemas"]["BookshelfBook"];
             /** Format: int64 */
             onSaleCount: number;
@@ -469,9 +467,8 @@ export interface components {
             createdAt: string;
         };
         BookshelfUpdateRequest: {
-            /** @enum {string|null} */
-            status: "WANT_TO_READ" | "READ" | null;
-            notifyOnListing: boolean | null;
+            /** @enum {string} */
+            status: "WANT_TO_READ" | "READ";
         };
         ListingUpdateRequest: {
             title: string;
@@ -1130,7 +1127,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 바뀐 항목. 읽은 책으로 옮기면 입고 알림은 꺼진다. */
+            /** @description 바뀐 항목. */
             200: {
                 headers: {
                     [name: string]: unknown;

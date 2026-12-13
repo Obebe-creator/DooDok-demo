@@ -143,7 +143,7 @@ export function Browse() {
         <div className="grid gap-1 rounded-2xl border border-dashed border-line px-6 py-14 text-center">
           <p className="font-bold">조건에 맞는 매물이 없어요</p>
           <p className="text-sm text-muted">
-            <Link href="/library" className="underline underline-offset-4 hover:text-accent-strong">내 서재</Link>에 책을 담아 두면 매물이 올라올 때 알려 드려요.
+            <Link href="/library" className="underline underline-offset-4 hover:text-accent-strong">내 서재</Link>에 읽고 싶은 책을 담아 두세요.
           </p>
         </div>
       ) : (

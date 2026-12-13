@@ -54,14 +54,6 @@ export function Library() {
     }
   }
 
-  function replace(item: BookshelfItem) {
-    setLoad((previous) =>
-      previous.status === "ready"
-        ? { status: "ready", shelf: { ...previous.shelf, items: previous.shelf.items.map((it) => (it.id === item.id ? item : it)) } }
-        : previous,
-    );
-  }
-
   return (
     <Container className="grid gap-6 py-10 md:py-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -111,7 +103,7 @@ export function Library() {
           <div className="grid justify-items-start gap-3 py-10">
             <p className="text-lg font-bold">{tab === "WANT_TO_READ" ? "아직 읽고 싶은 책이 없어요" : "아직 읽은 책이 없어요"}</p>
             <p className="text-[15px] text-muted">
-              {tab === "WANT_TO_READ" ? "책을 담아 두면 매물이 올라올 때 알려 드려요." : "다 읽은 책을 담아 기록해 보세요."}
+              {tab === "WANT_TO_READ" ? "읽고 싶은 책을 담아 두고 매물을 확인해 보세요." : "다 읽은 책을 담아 기록해 보세요."}
             </p>
             <Button onClick={() => setAdding(true)}>책 담기</Button>
           </div>
@@ -121,7 +113,7 @@ export function Library() {
             <ul className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
               {load.shelf.items.map((item) => (
                 <li key={item.id}>
-                  <BookshelfCard item={item} onChange={replace} />
+                  <BookshelfCard item={item} />
                 </li>
               ))}
             </ul>
