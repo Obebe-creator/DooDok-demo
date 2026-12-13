@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -38,6 +39,18 @@ public interface BookshelfItemRepository extends JpaRepository<BookshelfItem, Lo
               and l.deletedAt is null
             group by l.book.id""")
     List<BookListingStats> listingStats(@Param("bookIds") Collection<Long> bookIds);
+
+    /**
+     * 독후감을 쓴 책을 읽은 책으로 둔다. 없으면 담고, 읽고 싶은 책이면 옮긴다.
+     * 한 문장(upsert)이라 같은 책 독후감을 동시에 써도 유니크 제약에 걸리지 않는다.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            INSERT INTO bookshelf_items (user_id, book_id, status, created_at, updated_at)
+            VALUES (:userId, :bookId, 'READ', now(), now())
+            ON CONFLICT (user_id, book_id) DO UPDATE SET status = 'READ', updated_at = now()
+            WHERE bookshelf_items.status <> 'READ'""")
+    void markRead(@Param("userId") Long userId, @Param("bookId") Long bookId);
 
     /** 두 칸을 한 쿼리로 센다. 따로 세면 그 사이 칸을 옮긴 항목이 양쪽에 잡힐 수 있다. */
     @Query("""

@@ -52,7 +52,10 @@ public class SecurityConfig {
                 // 판매글 목록·상세는 둘러보기용이라 로그인 없이 본다. 토큰이 있으면 isMine 계산에 쓴다.
                 paths.matcher(HttpMethod.GET, "/api/listings"),
                 paths.matcher(HttpMethod.GET, "/api/listings/{listingId:\\d+}"),
-                paths.matcher(HttpMethod.GET, "/api/books/{bookId:\\d+}/listings"));
+                paths.matcher(HttpMethod.GET, "/api/books/{bookId:\\d+}/listings"),
+                // 독후감 상세(비공개 글은 작성자만)와 책별 공개 독후감
+                paths.matcher(HttpMethod.GET, "/api/reviews/{reviewId:\\d+}"),
+                paths.matcher(HttpMethod.GET, "/api/books/{bookId:\\d+}/reviews"));
         http
                 .cors(cors -> cors.configurationSource(apiCorsConfigurationSource))
                 .csrf(csrf -> csrf.disable())
