@@ -88,14 +88,17 @@ public class ReviewService {
         List<ReviewQueryRepository.BookStats> stats = reviewQueryRepository.findBookStats(keyword, sort, offset, size);
         Map<Long, Book> books = bookRepository.findAllById(stats.stream().map(ReviewQueryRepository.BookStats::bookId).toList())
                 .stream().collect(Collectors.toMap(Book::getId, Function.identity()));
-        Map<Long, String> quotes = reviewRepository.findAllById(stats.stream()
-                        .map(ReviewQueryRepository.BookStats::latestQuoteId).filter(id -> id != null).toList())
-                .stream().collect(Collectors.toMap(Review::getId, Review::getContent));
-        List<ReviewBookSummary> items = stats.stream().map(stat -> new ReviewBookSummary(
-                ReviewResponse.ReviewBook.from(books.get(stat.bookId())), stat.reviewCount(),
-                Math.round(stat.averageRating() * 10) / 10.0, stat.latestQuoteId(),
-                stat.latestQuoteId() == null ? null : ReviewBookSummary.excerpt(quotes.get(stat.latestQuoteId()))))
-                .toList();
+        List<Long> quoteIds = stats.stream().map(ReviewQueryRepository.BookStats::latestQuoteId)
+                .filter(id -> id != null).toList();
+        Map<Long, Review> quotes = quoteIds.isEmpty() ? Map.of() : reviewRepository.findQuotableByIds(quoteIds)
+                .stream().collect(Collectors.toMap(Review::getId, Function.identity()));
+        List<ReviewBookSummary> items = stats.stream().map(stat -> {
+            Review quote = stat.latestQuoteId() == null ? null : quotes.get(stat.latestQuoteId());
+            return new ReviewBookSummary(
+                    ReviewResponse.ReviewBook.from(books.get(stat.bookId())), stat.reviewCount(),
+                    Math.round(stat.averageRating() * 10) / 10.0, quote == null ? null : quote.getId(),
+                    quote == null ? null : ReviewBookSummary.excerpt(quote.getContent()));
+        }).toList();
         return PageResponse.of(items, page, size, total);
     }
 

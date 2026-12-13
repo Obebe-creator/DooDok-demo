@@ -9,6 +9,13 @@ import org.springframework.data.repository.query.Param;
 
 public interface ReviewRepository extends JpaRepository<Review, Long> {
 
+    /** 집계 이후 공개 범위나 스포일러 표시가 바뀔 수 있어 본문 조회 시 다시 확인한다. */
+    @Query("""
+            select r from Review r
+            where r.id in :ids and r.visibility = com.doodok.domain.review.ReviewVisibility.PUBLIC
+              and r.deletedAt is null and r.hasSpoiler = false""")
+    List<Review> findQuotableByIds(@Param("ids") List<Long> ids);
+
     @Query("select r from Review r join fetch r.book join fetch r.user where r.id = :id and r.deletedAt is null")
     Optional<Review> findDetailById(@Param("id") Long id);
 

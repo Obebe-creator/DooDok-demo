@@ -1,5 +1,7 @@
 package com.doodok.domain.review;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -18,6 +20,7 @@ import com.doodok.support.IntegrationTestHelper;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,6 +38,9 @@ class ReviewApiTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ReviewRepository reviewRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -239,6 +245,53 @@ class ReviewApiTest {
                 .andExpect(jsonPath("$.totalElements").value(2));
         mockMvc.perform(get("/api/reviews/books").param("sort", "price")).andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/reviews/books").param("page", "0")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("인용 후보 ID가 있어도 본문 조회 시 비공개·삭제·스포일러 글은 제외한다")
+    void recheckQuotes() throws Exception {
+        long visible = id(create(readerBearer, "PUBLIC", false));
+        long hidden = id(create(readerBearer, "PUBLIC", false));
+        long deleted = id(create(readerBearer, "PUBLIC", false));
+        long spoiler = id(create(readerBearer, "PUBLIC", true));
+        List<Long> candidates = List.of(visible, hidden, deleted, spoiler);
+
+        mockMvc.perform(patch("/api/reviews/{id}", hidden).header(HttpHeaders.AUTHORIZATION, readerBearer)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"content":"비공개로 바꾼 독후감 본문입니다.","rating":4,"visibility":"PRIVATE","hasSpoiler":false}
+                                """))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete("/api/reviews/{id}", deleted).header(HttpHeaders.AUTHORIZATION, readerBearer))
+                .andExpect(status().isNoContent());
+
+        assertThat(reviewRepository.findQuotableByIds(candidates)).extracting(Review::getId).containsExactly(visible);
+    }
+
+    @Test
+    @DisplayName("모두 스포일러인 책은 집계에 포함하고 인용 ID와 본문은 null로 반환한다")
+    void listBooksOnlySpoilers() throws Exception {
+        create(readerBearer, "PUBLIC", true).andExpect(status().isCreated());
+        mockMvc.perform(get("/api/reviews/books"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].reviewCount").value(1))
+                .andExpect(jsonPath("$.items[0].latestReviewId").value(nullValue()))
+                .andExpect(jsonPath("$.items[0].latestExcerpt").value(nullValue()));
+    }
+
+    @Test
+    @DisplayName("삭제한 글을 제외하고 남은 별점 5, 5, 4의 평균을 4.7로 반올림한다")
+    void listBooksExcludesDeletedAndRoundsRating() throws Exception {
+        id(create(readerBearer, "PUBLIC", false));
+        id(create(otherBearer, "PUBLIC", false));
+        long latest = id(send(readerBearer, body(demian.getId(), CONTENT, 4, null)));
+        long deleted = id(send(readerBearer, body(demian.getId(), CONTENT, 1, null)));
+        mockMvc.perform(delete("/api/reviews/{id}", deleted).header(HttpHeaders.AUTHORIZATION, readerBearer))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/reviews/books"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].reviewCount").value(3))
+                .andExpect(jsonPath("$.items[0].averageRating").value(4.7))
+                .andExpect(jsonPath("$.items[0].latestReviewId").value(latest));
     }
 
     private ResultActions create(String bearer, String visibility, boolean spoiler) throws Exception {

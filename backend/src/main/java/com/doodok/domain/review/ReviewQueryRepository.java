@@ -1,6 +1,6 @@
 package com.doodok.domain.review;
 
-import com.doodok.domain.listing.ListingQueryRepository;
+import com.doodok.global.util.LikeUtils;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import java.util.List;
@@ -51,7 +51,7 @@ public class ReviewQueryRepository {
 
     private static void bind(TypedQuery<?> typed, String query) {
         if (query != null) {
-            typed.setParameter("query", "%" + ListingQueryRepository.escapeLike(query.toLowerCase(Locale.ROOT)) + "%");
+            typed.setParameter("query", "%" + LikeUtils.escape(query.toLowerCase(Locale.ROOT)) + "%");
         }
     }
 }

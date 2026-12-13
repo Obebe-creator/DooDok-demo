@@ -1,5 +1,6 @@
 package com.doodok.domain.listing;
 
+import com.doodok.global.util.LikeUtils;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import java.util.Collection;
@@ -33,7 +34,7 @@ public class ListingQueryRepository {
             jpql.append(" and (lower(l.title) like :query escape '\\'")
                     .append(" or lower(b.title) like :query escape '\\'")
                     .append(" or lower(b.author) like :query escape '\\')");
-            params.put("query", "%" + escapeLike(condition.query().toLowerCase(Locale.ROOT)) + "%");
+            params.put("query", "%" + LikeUtils.escape(condition.query().toLowerCase(Locale.ROOT)) + "%");
         }
         if (condition.conditions() != null && !condition.conditions().isEmpty()) {
             jpql.append(" and l.conditionGrade in :conditions");
@@ -109,10 +110,5 @@ public class ListingQueryRepository {
     /** 직거래·택배 필터는 둘 다 가능한(BOTH) 판매글도 포함한다. */
     private static Collection<TradeMethod> acceptedTradeMethods(TradeMethod method) {
         return method == TradeMethod.BOTH ? EnumSet.of(TradeMethod.BOTH) : EnumSet.of(method, TradeMethod.BOTH);
-    }
-
-    /** 검색어의 %, _ 를 와일드카드가 아닌 글자로 찾는다. */
-    public static String escapeLike(String value) {
-        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }
