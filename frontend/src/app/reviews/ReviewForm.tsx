@@ -7,6 +7,7 @@ import { Cover } from "@/components/listing/Cover";
 import { Button, ConfirmDialog, ErrorNotice, inputClass } from "@/components/ui";
 import { ApiError, reviewApi, type Review } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { canGoBackInSite } from "@/lib/inSiteNavigation";
 import { useLeaveConfirm } from "@/lib/useLeaveConfirm";
 import { Field } from "../listings/new/Field";
 import { CONTENT_LIMITS, emptyValues, toContent, today, validate, valuesOf, type ReviewField, type ReviewFormErrors, type ReviewFormValues } from "./reviewValues";
@@ -60,11 +61,14 @@ export function ReviewForm({ review }: { review?: Review }) {
     }
   }
 
-  const goBack = () => (review ? router.push(`/reviews/${review.id}`) : router.back());
+  /** 수정은 상세로, 쓰기는 사이트 안에서 왔으면 뒤로, 바로 열었으면 홈으로 */
+  const goBack = () => (review ? router.push(`/reviews/${review.id}`) : canGoBackInSite() ? router.back() : router.push("/"));
   const scope = scopes.find(({ value }) => value === values.visibility)!;
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-7 rounded-2xl border border-line bg-surface p-5 md:p-7">
+      {/* 저장 중에 고친 내용은 요청에 들어가지 않고 이동하며 사라지므로 칸을 잠근다. */}
+      <fieldset disabled={submitting} className="contents">
       <Field label="책" htmlFor="review-bookId" error={errors.bookId} errorId={errorId("bookId")}>
         {review ? (
           <div className="flex items-center gap-4 rounded-2xl border border-line bg-background p-4">
@@ -164,6 +168,7 @@ export function ReviewForm({ review }: { review?: Review }) {
         </div>
         <p className="text-[13px] text-muted">{scope.help}</p>
       </div>
+      </fieldset>
 
       <ErrorNotice error={formError} />
 
