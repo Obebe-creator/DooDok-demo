@@ -38,3 +38,9 @@ export type UserUpdateRequest = Schemas["UserUpdateRequest"];
 export type CurrentUser = Omit<Schemas["MeResponse"], "profileImageUrl"> & {
   profileImageUrl: string | null;
 };
+
+export type Review = Schemas["ReviewResponse"];
+export type ReviewVisibility = Review["visibility"];
+export type ReviewCreateRequest = Schemas["ReviewCreateRequest"];
+/** 수정 본문. 작성 요청에서 bookId를 뺀 것 */
+export type ReviewContent = Schemas["ReviewContent"];

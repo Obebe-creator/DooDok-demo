@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/listings": {
         parameters: {
             query?: never;
@@ -29,7 +45,7 @@ export interface paths {
         };
         get: operations["search"];
         put?: never;
-        post: operations["create"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -180,7 +196,7 @@ export interface paths {
         patch: operations["update_1"];
         trace?: never;
     };
-    "/api/listings/{listingId}": {
+    "/api/reviews/{reviewId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -194,6 +210,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["update_2"];
+        trace?: never;
+    };
+    "/api/listings/{listingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch: operations["update_3"];
         trace?: never;
     };
     "/api/listings/{listingId}/visibility": {
@@ -210,6 +242,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["changeVisibility"];
+        trace?: never;
+    };
+    "/api/users/me/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/users/me/listings": {
@@ -251,7 +299,23 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        get: operations["get_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/books/{bookId}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listByBook"];
         put?: never;
         post?: never;
         delete?: never;
@@ -330,6 +394,49 @@ export interface components {
             lowestPrice: number | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        ReviewCreateRequest: {
+            /** Format: int64 */
+            bookId: number;
+            content: string;
+            /** Format: int32 */
+            rating: number;
+            /** Format: date */
+            readDate?: string | null;
+            /** @enum {string} */
+            visibility: "PUBLIC" | "PRIVATE";
+            hasSpoiler: boolean;
+        };
+        ReviewBook: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            author: string | null;
+            coverImageUrl: string | null;
+        };
+        ReviewResponse: {
+            /** Format: int64 */
+            id: number;
+            book: components["schemas"]["ReviewBook"];
+            writer: components["schemas"]["ReviewWriter"];
+            content: string | null;
+            /** Format: int32 */
+            rating: number;
+            /** Format: date */
+            readDate: string | null;
+            /** @enum {string} */
+            visibility: "PUBLIC" | "PRIVATE";
+            hasSpoiler: boolean;
+            isMine: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ReviewWriter: {
+            /** Format: int64 */
+            id: number;
+            nickname: string;
         };
         ListingCreateRequest: {
             /** Format: int64 */
@@ -470,6 +577,16 @@ export interface components {
             /** @enum {string} */
             status: "WANT_TO_READ" | "READ";
         };
+        ReviewContent: {
+            content: string;
+            /** Format: int32 */
+            rating: number;
+            /** Format: date */
+            readDate?: string | null;
+            /** @enum {string} */
+            visibility: "PUBLIC" | "PRIVATE";
+            hasSpoiler: boolean;
+        };
         ListingUpdateRequest: {
             title: string;
             /** Format: int32 */
@@ -486,6 +603,11 @@ export interface components {
         };
         ListingVisibilityRequest: {
             hidden: boolean;
+        };
+        CursorResponseReviewResponse: {
+            items: components["schemas"]["ReviewResponse"][];
+            nextCursor: string | null;
+            hasNext: boolean;
         };
         BookSummary: {
             /** Format: int64 */
@@ -637,6 +759,48 @@ export interface operations {
             };
         };
     };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description 작성한 독후감. 그 책은 내 서재의 읽은 책이 된다. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewResponse"];
+                };
+            };
+            /** @description 요청 검증 실패, 미래의 읽은 날짜 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 도서 없음(BOOK_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     search: {
         parameters: {
             query?: {
@@ -682,7 +846,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    create_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1152,6 +1316,128 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                reviewId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 독후감 상세. 로그인했으면 isMine이 채워진다. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewResponse"];
+                };
+            };
+            /** @description 없음 (삭제, 남의 비공개 글 포함) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 삭제함 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 작성자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewContent"];
+            };
+        };
+        responses: {
+            /** @description 수정한 독후감 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewResponse"];
+                };
+            };
+            /** @description 요청 검증 실패, 미래의 읽은 날짜 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 작성자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
                 listingId: number;
             };
             cookie?: never;
@@ -1178,7 +1464,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    delete_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1225,7 +1511,7 @@ export interface operations {
             };
         };
     };
-    update_2: {
+    update_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -1340,6 +1626,41 @@ export interface operations {
             };
         };
     };
+    listMine: {
+        parameters: {
+            query?: {
+                /** @description 이 책의 내 독후감만 */
+                bookId?: number;
+                /** @description 이전 응답의 nextCursor */
+                cursor?: string;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 내 독후감 최신순 (비공개 포함, 커서 페이지네이션) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorResponseReviewResponse"];
+                };
+            };
+            /** @description 요청 검증 실패, 잘못된 커서 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     mine: {
         parameters: {
             query?: {
@@ -1395,7 +1716,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -1417,6 +1738,41 @@ export interface operations {
             };
             /** @description 도서 없음 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listByBook: {
+        parameters: {
+            query?: {
+                /** @description 이전 응답의 nextCursor */
+                cursor?: string;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                bookId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 이 책의 공개 독후감 최신순. 스포일러 글은 content가 null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CursorResponseReviewResponse"];
+                };
+            };
+            /** @description 요청 검증 실패, 잘못된 커서 */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

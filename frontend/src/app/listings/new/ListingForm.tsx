@@ -10,7 +10,7 @@ import { ApiError, listingApi } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { canGoBackInSite } from "@/lib/inSiteNavigation";
 import { useLeaveConfirm } from "@/lib/useLeaveConfirm";
-import { BookPicker } from "./BookPicker";
+import { BookPicker } from "@/components/book/BookPicker";
 import { ConditionPicker } from "./ConditionPicker";
 import { Field, MoneyInput } from "./Field";
 import { ListingPreview } from "./ListingPreview";
