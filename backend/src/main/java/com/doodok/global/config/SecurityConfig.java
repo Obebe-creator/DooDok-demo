@@ -59,7 +59,8 @@ public class SecurityConfig {
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
                 .logout(logout -> logout.disable())
-                .addFilterBefore(new JwtAuthenticationFilter(tokens, users, securityExceptionHandler, publicRequests),
+                .addFilterBefore(new JwtAuthenticationFilter(tokens, users, securityExceptionHandler,
+                                paths.matcher("/api/auth/**")),
                         UsernamePasswordAuthenticationFilter.class)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exception -> exception

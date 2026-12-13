@@ -16,7 +16,7 @@
 - 로그인하면 **Access Token은 응답 본문**, **Refresh Token은 HttpOnly 쿠키**로 내려준다.
   - Access Token은 짧게(30분), 요청 헤더에 담는다: `Authorization: Bearer {accessToken}`
   - Refresh Token은 JS에서 읽을 수 없게 해 XSS로 탈취되는 것을 막는다.
-- Access Token이 만료되면 보호된 API는 `401 TOKEN_EXPIRED`를 반환한다. 프런트는 이 코드를 받으면 `POST /auth/refresh`로 재발급한 뒤 원래 요청을 다시 보낸다. 그 밖의 `401`(`UNAUTHORIZED`)은 로그인 화면으로 보낸다.
+- Access Token이 만료되면 `401 TOKEN_EXPIRED`를 반환한다. 로그인 없이 볼 수 있는 API(매물 목록·상세 등)도 만료된 토큰을 보냈으면 익명으로 처리하지 않고 401을 준다. 예외는 `/auth/**`(로그인·재발급·로그아웃). 프런트는 이 코드를 받으면 `POST /auth/refresh`로 재발급한 뒤 원래 요청을 다시 보낸다. 그 밖의 `401`(`UNAUTHORIZED`)은 로그인 화면으로 보낸다.
 - 표의 **인증** 열: `-` 불필요, `O` 필요, `△` 선택 (로그인하면 추가 정보 제공)
 
 ### 브라우저 호출 (CORS · 쿠키)

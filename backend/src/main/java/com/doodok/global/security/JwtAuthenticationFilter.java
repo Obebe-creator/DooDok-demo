@@ -20,14 +20,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final AccessTokens tokens;
     private final UserRepository users;
     private final SecurityExceptionHandler exceptionHandler;
-    private final RequestMatcher publicRequests;
+    /**
+     * 만료된 토큰을 무시하고 통과시킬 요청 (/api/auth/**). 로그인·재발급은 남아 있는 만료 토큰과 상관없이 처리해야 한다.
+     * 그 밖의 요청은 로그인 없이 볼 수 있는 API여도 401 TOKEN_EXPIRED를 돌려준다. 익명으로 통과시키면
+     * 프런트가 토큰을 재발급하지 않아, 판매자가 자기 판매글을 남의 글처럼(숨김이면 404로) 보게 된다.
+     */
+    private final RequestMatcher authRequests;
 
     public JwtAuthenticationFilter(AccessTokens tokens, UserRepository users,
-                                   SecurityExceptionHandler exceptionHandler, RequestMatcher publicRequests) {
+                                   SecurityExceptionHandler exceptionHandler, RequestMatcher authRequests) {
         this.tokens = tokens;
         this.users = users;
         this.exceptionHandler = exceptionHandler;
-        this.publicRequests = publicRequests;
+        this.authRequests = authRequests;
     }
 
     @Override
@@ -39,7 +44,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 userId = tokens.verify(authorization.substring(7));
             } catch (CredentialsExpiredException exception) {
-                if (publicRequests.matches(request)) {
+                if (authRequests.matches(request)) {
                     chain.doFilter(request, response);
                 } else {
                     exceptionHandler.commence(request, response, exception);
