@@ -87,7 +87,6 @@ erDiagram
         bigint user_id FK
         bigint book_id FK
         varchar status "WANT_TO_READ, READ"
-        boolean notify_on_listing
         timestamptz created_at
         timestamptz updated_at
     }
@@ -229,9 +228,9 @@ erDiagram
 **bookshelf_items (내 서재)**
 - `(user_id, book_id)` 유니크. 한 책은 서재에 한 번만 담긴다.
 - `WANT_TO_READ`(읽고 싶은 책), `READ`(읽은 책)
-- `notify_on_listing = true`면 그 책의 판매글이 새로 올라올 때 알림을 받는다. (입고 알림)
+- 입고 알림(읽고 싶은 책의 판매글이 올라오면 알림)은 알림 기능을 만들 때 다시 설계한다. (V8에서 `notify_on_listing` 컬럼 제거)
 - 독후감을 쓰면 해당 책을 `READ`로 자동 등록·변경한다.
-- 추천 결과 중 판매 중 매물이 없는 책은 "서재에 담고 알림 받기"로 연결한다.
+- 추천 결과 중 판매 중 매물이 없는 책은 "서재에 담기"로 연결한다.
 
 ### 거래
 **listings (판매글)**
@@ -394,7 +393,6 @@ CREATE TABLE books (
 | `reviews` | `(book_id, visibility, created_at)` | 책 상세의 독후감 목록 |
 | `reviews` | `(user_id, created_at)` | 내 독후감 목록 |
 | `bookshelf_items` | `(user_id, book_id)` (UK) | 중복 담기 방지 |
-| `bookshelf_items` | `(book_id) WHERE notify_on_listing` | 매물 등록 시 알림 대상 조회 |
 | `listings` | `(status, created_at)` | 판매 중 매물 최신순 |
 | `listings` | `(book_id, status)` | 책별 판매 중 매물, 추천 결과 재정렬 |
 | `chat_rooms` | `(listing_id, buyer_id)` (UK) | 중복 채팅방 방지 |

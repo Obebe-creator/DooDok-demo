@@ -50,8 +50,7 @@ public class BookshelfService {
         if (bookshelfItemRepository.existsByUserIdAndBookId(userId, book.getId())) {
             throw new BusinessException(BookshelfErrorCode.BOOKSHELF_ITEM_EXISTS);
         }
-        BookshelfItem item = BookshelfItem.create(userRepository.getReferenceById(userId), book, request.status(),
-                request.notifyOrFalse());
+        BookshelfItem item = BookshelfItem.create(userRepository.getReferenceById(userId), book, request.status());
         try {
             // 같은 책을 동시에 담으면 위 확인을 둘 다 통과한다. 유니크 제약에 걸린 쪽을 409로 돌려준다.
             bookshelfItemRepository.saveAndFlush(item);
@@ -61,12 +60,10 @@ public class BookshelfService {
         return withStats(item);
     }
 
-    /** 보낸 값만 바꾼다. */
     @Transactional
     public BookshelfItemResponse update(Long userId, Long itemId, BookshelfUpdateRequest request) {
         BookshelfItem item = findMine(userId, itemId);
-        item.change(request.status() == null ? item.getStatus() : request.status(),
-                request.notifyOnListing() == null ? item.isNotifyOnListing() : request.notifyOnListing());
+        item.move(request.status());
         return withStats(item);
     }
 
