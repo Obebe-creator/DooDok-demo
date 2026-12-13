@@ -93,7 +93,7 @@ export function BookPicker({ inputId, book, onChange, invalid, describedBy }: Bo
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            // 바깥 판매글 폼이 제출되지 않게 Enter는 검색으로 쓴다. (form은 중첩할 수 없다)
+            // 바깥 폼(판매글·독후감)이 제출되지 않게 Enter는 검색으로 쓴다. (form은 중첩할 수 없다)
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.nativeEvent.isComposing) {
                 event.preventDefault();
