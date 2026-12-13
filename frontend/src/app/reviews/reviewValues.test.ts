@@ -28,3 +28,9 @@ describe("toContent", () => {
     expect(toContent({ ...filled, content: "  본문입니다 본문입니다  " })).toMatchObject({ readDate: null, content: "본문입니다 본문입니다" });
   });
 });
+
+describe("today", () => {
+  it("UTC 시각을 서울 날짜로 바꾼다 (서울 새벽 작성 글이 전날로 보이지 않게)", () => {
+    expect(today(new Date("2026-12-12T16:30:00Z"))).toBe("2026-12-13");
+  });
+});

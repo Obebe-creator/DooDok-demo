@@ -32,7 +32,7 @@ export function valuesOf(review: Review): ReviewFormValues {
   };
 }
 
-/** 서버가 미래 날짜를 막는 기준(Asia/Seoul)과 같은 오늘 */
+/** 서울 기준 날짜(YYYY-MM-DD). 서버가 미래 날짜를 막는 기준(Asia/Seoul)과 같다. createdAt(UTC)을 날짜로 보여 줄 때도 쓴다. */
 export const today = (now = new Date()) => now.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 
 export function validate(values: ReviewFormValues, now = new Date()): ReviewFormErrors {
