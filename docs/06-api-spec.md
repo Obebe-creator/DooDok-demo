@@ -288,7 +288,9 @@
 - 응답 항목은 매물 목록과 같다. 없는 책이면 빈 목록을 준다.
 
 #### GET `/books/{bookId}/reviews` 이 책의 공개 독후감
-- `PUBLIC`만 반환한다. 스포일러 글은 `content` 대신 `hasSpoiler: true`와 미리보기 없이 내려주고, 상세 조회에서 본문을 보여준다.
+- `PUBLIC`만 최신순, 커서 페이지네이션. 항목은 독후감 상세와 같은 형식
+- 스포일러 글은 `hasSpoiler: true`, `content: null`로 내려준다. 본문은 상세 조회에서 본다.
+- 없는 책이면 빈 목록
 
 ### 3-4. 독후감
 
@@ -297,24 +299,32 @@
 // Request
 { "bookId": 7, "content": "...", "rating": 5, "readDate": "2026-11-10", "visibility": "PUBLIC", "hasSpoiler": false }
 
-// 201 Created
-{ "id": 40, "bookId": 7, "content": "...", "rating": 5, "readDate": "2026-11-10", "visibility": "PUBLIC", "hasSpoiler": false, "createdAt": "..." }
+// 201 Created (상세·목록 항목 공통 형식)
+{
+  "id": 40,
+  "book": { "id": 7, "title": "데미안", "author": "헤르만 헤세", "coverImageUrl": "https://..." },
+  "writer": { "id": 1, "nickname": "책읽는곰" },
+  "content": "...", "rating": 5, "readDate": "2026-11-10", "visibility": "PUBLIC", "hasSpoiler": false,
+  "isMine": true, "createdAt": "...", "updatedAt": "..."
+}
 ```
 - 같은 책에 여러 번 작성할 수 있다.
-- 작성하면 해당 책이 내 서재에 `READ`로 자동 등록된다.
-- 저장 후 임베딩 생성은 비동기로 처리한다. 응답 시간에 영향을 주지 않는다.
-- 검증: `content` 10~5,000자, `rating` 1~5, `readDate`는 오늘 이전
+- 작성하면 해당 책이 내 서재에 `READ`로 담긴다. 읽고 싶은 책이었으면 읽은 책으로 옮긴다.
+- 저장 후 임베딩 생성은 비동기로 처리한다. 응답 시간에 영향을 주지 않는다. (AI 추천 단계에서 추가)
+- 검증: `content` 10~5,000자, `rating` 1~5, `visibility`·`hasSpoiler` 필수, `readDate`는 선택이고 오늘(한국 날짜)까지
 
 #### GET `/reviews/{reviewId}` 독후감 상세
+- 로그인 없이 볼 수 있다. 로그인했으면 `isMine`이 채워진다.
 - `PRIVATE` 글은 작성자만 조회할 수 있다. 다른 사람이 요청하면 `404 REVIEW_NOT_FOUND` (존재 여부를 숨기기 위해 403 대신 404)
 
 #### PATCH `/reviews/{reviewId}` / DELETE `/reviews/{reviewId}`
-- 작성자만 가능 (`403 FORBIDDEN`)
-- 판매글에 첨부된 독후감을 삭제하면 판매글의 첨부만 해제된다.
-- 내용을 수정하면 임베딩을 다시 만든다.
+- PATCH 본문은 작성 요청에서 `bookId`를 뺀 것 (모든 값을 보낸다. 책은 바꿀 수 없다)
+- 작성자만 가능 (`403 FORBIDDEN`). 남의 비공개 글이면 상세처럼 `404`
+- 삭제는 소프트 삭제. 판매글에 첨부된 독후감을 삭제하면 판매글의 첨부만 해제된다. (첨부 기능 때 추가)
+- 내용을 수정하면 임베딩을 다시 만든다. (AI 추천 단계에서 추가)
 
 #### GET `/users/me/reviews` 내 독후감 목록
-- 쿼리: `bookId` (특정 책의 내 독후감만), 커서 페이지네이션
+- 쿼리: `bookId` (특정 책의 내 독후감만), 커서 페이지네이션. 비공개 포함 최신순
 
 ### 3-5. 매물
 
