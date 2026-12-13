@@ -55,6 +55,7 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, "/api/books/{bookId:\\d+}/listings"),
                 // 독후감 상세(비공개 글은 작성자만)와 책별 공개 독후감
                 paths.matcher(HttpMethod.GET, "/api/reviews/{reviewId:\\d+}"),
+                paths.matcher(HttpMethod.GET, "/api/reviews/books"),
                 paths.matcher(HttpMethod.GET, "/api/books/{bookId:\\d+}/reviews"));
         http
                 .cors(cors -> cors.configurationSource(apiCorsConfigurationSource))

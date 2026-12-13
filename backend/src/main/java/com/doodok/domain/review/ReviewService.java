@@ -8,10 +8,14 @@ import com.doodok.domain.user.UserRepository;
 import com.doodok.global.exception.BusinessException;
 import com.doodok.global.exception.CommonErrorCode;
 import com.doodok.global.response.CursorResponse;
+import com.doodok.global.response.PageResponse;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
@@ -29,6 +33,7 @@ public class ReviewService {
     private final BookRepository bookRepository;
     private final UserRepository userRepository;
     private final BookshelfItemRepository bookshelfItemRepository;
+    private final ReviewQueryRepository reviewQueryRepository;
 
     /** 작성하면 그 책을 내 서재의 읽은 책으로 둔다. */
     @Transactional
@@ -70,6 +75,28 @@ public class ReviewService {
     public CursorResponse<ReviewResponse> listPublicByBook(Long bookId, Long viewerId, String cursor, int size) {
         return page(reviewRepository.findPublicByBook(bookId, parseCursor(cursor), Limit.of(size + 1)), size,
                 viewerId, ReviewResponse::withoutSpoiler);
+    }
+
+    /** 공개 독후감이 있는 책. query는 책 제목·저자에서 찾는다. page는 1부터 */
+    public PageResponse<ReviewBookSummary> listBooks(String query, ReviewBookSort sort, int page, int size) {
+        String keyword = query == null || query.isBlank() ? null : query.strip();
+        long total = reviewQueryRepository.countBooks(keyword);
+        int offset = (page - 1) * size;
+        if (offset >= total) {
+            return PageResponse.of(List.of(), page, size, total);
+        }
+        List<ReviewQueryRepository.BookStats> stats = reviewQueryRepository.findBookStats(keyword, sort, offset, size);
+        Map<Long, Book> books = bookRepository.findAllById(stats.stream().map(ReviewQueryRepository.BookStats::bookId).toList())
+                .stream().collect(Collectors.toMap(Book::getId, Function.identity()));
+        Map<Long, String> quotes = reviewRepository.findAllById(stats.stream()
+                        .map(ReviewQueryRepository.BookStats::latestQuoteId).filter(id -> id != null).toList())
+                .stream().collect(Collectors.toMap(Review::getId, Review::getContent));
+        List<ReviewBookSummary> items = stats.stream().map(stat -> new ReviewBookSummary(
+                ReviewResponse.ReviewBook.from(books.get(stat.bookId())), stat.reviewCount(),
+                Math.round(stat.averageRating() * 10) / 10.0, stat.latestQuoteId(),
+                stat.latestQuoteId() == null ? null : ReviewBookSummary.excerpt(quotes.get(stat.latestQuoteId()))))
+                .toList();
+        return PageResponse.of(items, page, size, total);
     }
 
     private static CursorResponse<ReviewResponse> page(List<Review> reviews, int size, Long viewerId,

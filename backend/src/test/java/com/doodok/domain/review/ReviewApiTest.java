@@ -199,6 +199,48 @@ class ReviewApiTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    @DisplayName("둘러보기는 공개 독후감이 있는 책을 모아 세고, 정렬·검색·페이지 번호를 지원한다. 최근 한 줄은 스포일러를 건너뛴다")
+    void listBooks() throws Exception {
+        Book wheel = bookRepository.save(Book.from(new ExternalBook("9788937460661", "수레바퀴 아래서", "헤르만 헤세",
+                "민음사", null, 8000, null, null)));
+        Book hidden = bookRepository.save(Book.from(new ExternalBook("9788937460999", "비밀 일기", "아무개",
+                "민음사", null, 8000, null, null)));
+        long quoted = id(create(otherBearer, "PUBLIC", false));
+        create(readerBearer, "PUBLIC", true);
+        create(readerBearer, "PRIVATE", false);
+        send(readerBearer, body(hidden.getId(), CONTENT, 1, null).replace("PUBLIC", "PRIVATE"));
+        send(readerBearer, body(wheel.getId(), CONTENT, 4, null));
+
+        mockMvc.perform(get("/api/reviews/books"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.items[0].book.title").value("수레바퀴 아래서"))
+                .andExpect(jsonPath("$.items[1].book.title").value("데미안"))
+                .andExpect(jsonPath("$.items[1].reviewCount").value(2))
+                .andExpect(jsonPath("$.items[1].averageRating").value(5.0))
+                .andExpect(jsonPath("$.items[1].latestReviewId").value(quoted))
+                .andExpect(jsonPath("$.items[1].latestExcerpt").value(CONTENT));
+        mockMvc.perform(get("/api/reviews/books").param("sort", "count"))
+                .andExpect(jsonPath("$.items[0].book.title").value("데미안"));
+        mockMvc.perform(get("/api/reviews/books").param("sort", "rating"))
+                .andExpect(jsonPath("$.items[0].book.title").value("데미안"))
+                .andExpect(jsonPath("$.items[1].averageRating").value(4.0));
+        mockMvc.perform(get("/api/reviews/books").param("query", "수레"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].book.title").value("수레바퀴 아래서"));
+
+        mockMvc.perform(get("/api/reviews/books").param("page", "2").param("size", "1"))
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.items[0].book.title").value("데미안"));
+        mockMvc.perform(get("/api/reviews/books").param("page", "3").param("size", "1"))
+                .andExpect(jsonPath("$.items.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(2));
+        mockMvc.perform(get("/api/reviews/books").param("sort", "price")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/reviews/books").param("page", "0")).andExpect(status().isBadRequest());
+    }
+
     private ResultActions create(String bearer, String visibility, boolean spoiler) throws Exception {
         return send(bearer, "{\"bookId\": %d, \"content\": \"%s\", \"rating\": 5, \"visibility\": \"%s\", \"hasSpoiler\": %s}"
                 .formatted(demian.getId(), CONTENT, visibility, spoiler));
