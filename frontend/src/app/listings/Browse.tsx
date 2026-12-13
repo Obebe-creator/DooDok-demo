@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { SearchIcon } from "@/components/icons";
 import { ListingCard } from "@/components/listing/ListingCard";
 import { won } from "@/components/listing/price";
@@ -24,6 +24,7 @@ export function Browse() {
   const filters = readFilters(searchParams);
   const key = toParams(filters).toString();
   const inputId = useId();
+  const moreRequestId = useRef(0);
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [more, setMore] = useState<{ pending: boolean; error: unknown }>({ pending: false, error: null });
 
@@ -37,6 +38,7 @@ export function Browse() {
     );
     return () => {
       current = false;
+      moreRequestId.current += 1;
     };
   }, [key]);
 
@@ -51,12 +53,13 @@ export function Browse() {
   }
 
   async function loadMore(page: ListingPage) {
+    const requestId = ++moreRequestId.current;
     setMore({ pending: true, error: null });
     try {
       const params = new URLSearchParams(key);
       params.set("cursor", page.nextCursor!);
       const next = await listingApi.search(params);
-      // 기다리는 사이 조건을 바꿨으면 이 결과는 버린다.
+      if (requestId !== moreRequestId.current) return;
       setLoad((previous) =>
         previous.status === "ready" && previous.page === page
           ? { status: "ready", page: { ...next, items: [...page.items, ...next.items] } }
@@ -64,6 +67,7 @@ export function Browse() {
       );
       setMore({ pending: false, error: null });
     } catch (error) {
+      if (requestId !== moreRequestId.current) return;
       setMore({ pending: false, error });
     }
   }
