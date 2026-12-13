@@ -45,6 +45,19 @@ class JwtAuthenticationApiTest {
     }
 
     @Test
+    void expiredAccessTokenReturnsTokenExpiredOnOptionalAuthRoute() throws Exception {
+        // 익명으로 통과시키면 판매자가 자기 판매글을 남의 글처럼 보게 된다. 401을 받아야 프런트가 재발급한다.
+        String expired = expiredBearer("doodok", Base64.getDecoder().decode(secret));
+        for (String path : new String[] {"/api/listings", "/api/listings/1", "/api/books/1"}) {
+            mockMvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, expired))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("TOKEN_EXPIRED"));
+        }
+        // 토큰이 없으면 여전히 로그인 없이 볼 수 있다.
+        mockMvc.perform(get("/api/listings")).andExpect(status().isOk());
+    }
+
+    @Test
     void wrongIssuerOrSignatureDoesNotReturnTokenExpired() throws Exception {
         byte[] key = Base64.getDecoder().decode(secret);
         String wrongIssuer = expiredBearer("other", key);
