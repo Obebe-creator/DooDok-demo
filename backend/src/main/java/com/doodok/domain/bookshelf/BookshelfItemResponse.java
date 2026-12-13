@@ -8,14 +8,13 @@ import java.time.Instant;
 public record BookshelfItemResponse(
         Long id,
         BookshelfStatus status,
-        boolean notifyOnListing,
         BookSummary book,
         long onSaleCount,
         @Schema(types = {"integer", "null"}) Integer lowestPrice,
         Instant createdAt) {
 
     static BookshelfItemResponse of(BookshelfItem item, BookListingStats stats) {
-        return new BookshelfItemResponse(item.getId(), item.getStatus(), item.isNotifyOnListing(),
+        return new BookshelfItemResponse(item.getId(), item.getStatus(),
                 BookSummary.from(item.getBook()), stats.count(), stats.lowestPrice(), item.getCreatedAt());
     }
 

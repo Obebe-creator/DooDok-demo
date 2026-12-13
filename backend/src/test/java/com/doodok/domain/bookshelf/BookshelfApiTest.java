@@ -78,24 +78,23 @@ class BookshelfApiTest {
     @Test
     @DisplayName("담으면 201과 항목을 돌려주고, 같은 책을 또 담으면 409다")
     void add() throws Exception {
-        add(readerBearer, demian, "WANT_TO_READ", true)
+        add(readerBearer, demian, "WANT_TO_READ")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("WANT_TO_READ"))
-                .andExpect(jsonPath("$.notifyOnListing").value(true))
                 .andExpect(jsonPath("$.book.title").value("데미안"))
                 .andExpect(jsonPath("$.book.coverImageUrl").value("https://image/demian.jpg"))
                 .andExpect(jsonPath("$.onSaleCount").value(0))
                 .andExpect(jsonPath("$.lowestPrice").doesNotExist());
 
-        add(readerBearer, demian, "READ", false)
+        add(readerBearer, demian, "READ")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("BOOKSHELF_ITEM_EXISTS"));
         // 다른 사람은 같은 책을 담을 수 있다.
-        add(otherBearer, demian, "READ", false).andExpect(status().isCreated());
+        add(otherBearer, demian, "READ").andExpect(status().isCreated());
     }
 
     @Test
-    @DisplayName("담기는 로그인·도서·필수 값을 검증하고, 읽은 책에는 입고 알림을 켜지 않는다")
+    @DisplayName("담기는 로그인·도서·필수 값을 검증한다")
     void addValidation() throws Exception {
         mockMvc.perform(post("/api/users/me/bookshelf").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"bookId\": %d, \"status\": \"READ\"}".formatted(demian.getId())))
@@ -108,18 +107,14 @@ class BookshelfApiTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"bookId\": 999999, \"status\": \"READ\"}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("BOOK_NOT_FOUND"));
-
-        add(readerBearer, wheel, "READ", true)
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.notifyOnListing").value(false));
     }
 
     @Test
     @DisplayName("목록은 칸별 최신순이고, 판매 중 매물 수와 최저가를 함께 준다")
     void list() throws Exception {
-        long demianItem = id(add(readerBearer, demian, "WANT_TO_READ", false));
-        long wheelItem = id(add(readerBearer, wheel, "WANT_TO_READ", true));
-        add(otherBearer, demian, "WANT_TO_READ", false);
+        long demianItem = id(add(readerBearer, demian, "WANT_TO_READ"));
+        long wheelItem = id(add(readerBearer, wheel, "WANT_TO_READ"));
+        add(otherBearer, demian, "WANT_TO_READ");
 
         User seller = userRepository.save(User.create("seller@doodok.com", "{noop}x", "판매자"));
         sell(seller, demian, 7000);
@@ -159,17 +154,13 @@ class BookshelfApiTest {
     }
 
     @Test
-    @DisplayName("보낸 값만 바꾸고, 읽은 책으로 옮기면 입고 알림이 꺼진다. 남의 항목은 404다")
+    @DisplayName("다른 칸으로 옮기고 뺄 수 있다. 남의 항목은 404, 옮길 곳이 없으면 400이다")
     void updateAndRemove() throws Exception {
-        long item = id(add(readerBearer, demian, "WANT_TO_READ", false));
+        long item = id(add(readerBearer, demian, "WANT_TO_READ"));
 
-        update(readerBearer, item, "{\"notifyOnListing\": true}")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("WANT_TO_READ"))
-                .andExpect(jsonPath("$.notifyOnListing").value(true));
+        update(readerBearer, item, "{}").andExpect(status().isBadRequest());
         update(readerBearer, item, "{\"status\": \"READ\"}")
-                .andExpect(jsonPath("$.status").value("READ"))
-                .andExpect(jsonPath("$.notifyOnListing").value(false));
+                .andExpect(jsonPath("$.status").value("READ"));
 
         update(otherBearer, item, "{\"status\": \"WANT_TO_READ\"}")
                 .andExpect(status().isNotFound())
@@ -182,14 +173,13 @@ class BookshelfApiTest {
         mockMvc.perform(delete("/api/users/me/bookshelf/{id}", item).header(HttpHeaders.AUTHORIZATION, readerBearer))
                 .andExpect(status().isNotFound());
         // 뺀 책은 다시 담을 수 있다.
-        add(readerBearer, demian, "READ", false).andExpect(status().isCreated());
+        add(readerBearer, demian, "READ").andExpect(status().isCreated());
     }
 
-    private ResultActions add(String bearer, Book book, String status, boolean notify) throws Exception {
+    private ResultActions add(String bearer, Book book, String status) throws Exception {
         return mockMvc.perform(post("/api/users/me/bookshelf").header(HttpHeaders.AUTHORIZATION, bearer)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"bookId\": %d, \"status\": \"%s\", \"notifyOnListing\": %s}"
-                        .formatted(book.getId(), status, notify)));
+                .content("{\"bookId\": %d, \"status\": \"%s\"}".formatted(book.getId(), status)));
     }
 
     private ResultActions update(String bearer, long itemId, String body) throws Exception {

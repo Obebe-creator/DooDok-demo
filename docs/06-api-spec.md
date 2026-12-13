@@ -122,7 +122,7 @@
 | 내 서재 | GET | `/users/me/bookshelf` | 내 서재 목록 | O |
 | | GET | `/users/me/bookshelf/counts` | 칸별 권수 | O |
 | | POST | `/users/me/bookshelf` | 서재에 담기 | O |
-| | PATCH | `/users/me/bookshelf/{itemId}` | 상태·입고 알림 변경 | O |
+| | PATCH | `/users/me/bookshelf/{itemId}` | 다른 칸으로 옮기기 | O |
 | | DELETE | `/users/me/bookshelf/{itemId}` | 서재에서 빼기 | O |
 | 알림 | GET | `/notifications` | 알림 목록 | O |
 | | GET | `/notifications/unread-count` | 안 읽은 알림 수 | O |
@@ -561,7 +561,7 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
 {
   "items": [
     {
-      "id": 15, "status": "WANT_TO_READ", "notifyOnListing": true,
+      "id": 15, "status": "WANT_TO_READ",
       "book": { "id": 12, "title": "수레바퀴 아래서", "author": "헤르만 헤세", "coverImageUrl": "https://..." },
       "onSaleCount": 2, "lowestPrice": 4500,
       "createdAt": "..."
@@ -581,20 +581,19 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
 #### POST `/users/me/bookshelf` 서재에 담기
 ```json
 // Request
-{ "bookId": 12, "status": "WANT_TO_READ", "notifyOnListing": true }
+{ "bookId": 12, "status": "WANT_TO_READ" }
 // 201 Created: 담은 항목 (목록 항목과 같은 형식)
 ```
 - 책은 `POST /books`로 먼저 등록한 것이어야 한다. 없으면 `404 BOOK_NOT_FOUND`
-- `notifyOnListing`은 선택, 기본 `false`. 입고 알림은 읽고 싶은 책에만 켜진다. (`READ`면 무시)
 - 이미 담긴 책이면 `409 BOOKSHELF_ITEM_EXISTS`
 - 독후감을 쓰면 해당 책이 자동으로 `READ`로 담기거나 바뀐다.
 
-#### PATCH `/users/me/bookshelf/{itemId}` 상태·알림 변경
+#### PATCH `/users/me/bookshelf/{itemId}` 다른 칸으로 옮기기
 ```json
-{ "status": "READ", "notifyOnListing": false }
+{ "status": "READ" }
 ```
-- 보낸 값만 바꾼다. 응답은 바뀐 항목
-- `READ`로 옮기면 입고 알림은 꺼진다.
+- `status` 필수. 응답은 바뀐 항목
+- 입고 알림(읽고 싶은 책에 매물이 올라오면 알림)은 알림 기능을 만들 때 다시 설계한다.
 - 남의 항목이거나 없으면 `404 BOOKSHELF_ITEM_NOT_FOUND` (PATCH·DELETE 공통)
 
 #### DELETE `/users/me/bookshelf/{itemId}` 서재에서 빼기

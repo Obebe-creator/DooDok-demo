@@ -44,20 +44,15 @@ public class BookshelfItem extends BaseTimeEntity {
     @Column(nullable = false, length = 15)
     private BookshelfStatus status;
 
-    @Column(nullable = false)
-    private boolean notifyOnListing;
-
-    public static BookshelfItem create(User user, Book book, BookshelfStatus status, boolean notifyOnListing) {
+    public static BookshelfItem create(User user, Book book, BookshelfStatus status) {
         BookshelfItem item = new BookshelfItem();
         item.user = user;
         item.book = book;
-        item.change(status, notifyOnListing);
+        item.status = status;
         return item;
     }
 
-    /** 입고 알림은 읽고 싶은 책에만 의미가 있어, 읽은 책으로 옮기면 끈다. */
-    public void change(BookshelfStatus status, boolean notifyOnListing) {
+    public void move(BookshelfStatus status) {
         this.status = status;
-        this.notifyOnListing = status == BookshelfStatus.WANT_TO_READ && notifyOnListing;
     }
 }

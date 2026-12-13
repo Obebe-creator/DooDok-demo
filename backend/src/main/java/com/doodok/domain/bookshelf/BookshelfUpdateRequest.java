@@ -1,9 +1,7 @@
 package com.doodok.domain.bookshelf;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 
-/** 보낸 값만 바꾼다. */
-public record BookshelfUpdateRequest(
-        @Schema(types = {"string", "null"}) BookshelfStatus status,
-        @Schema(types = {"boolean", "null"}) Boolean notifyOnListing) {
+/** 다른 칸으로 옮긴다. */
+public record BookshelfUpdateRequest(@NotNull(message = "옮길 곳을 선택해 주세요.") BookshelfStatus status) {
 }

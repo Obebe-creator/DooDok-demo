@@ -78,8 +78,7 @@ export function AddBookDialog({ open, initialStatus, onClose }: AddBookDialogPro
     setError(null);
     try {
       const book = await bookApi.register(item.isbn13);
-      // 읽고 싶은 책은 입고 알림을 켠 채로 담는다. 서재에서 끌 수 있다.
-      await bookshelfApi.add({ bookId: book.id, status, notifyOnListing: status === "WANT_TO_READ" });
+      await bookshelfApi.add({ bookId: book.id, status });
       setAdded((previous) => ({ ...previous, [item.isbn13]: "added" }));
     } catch (cause) {
       if (cause instanceof ApiError && cause.code === "BOOKSHELF_ITEM_EXISTS") {

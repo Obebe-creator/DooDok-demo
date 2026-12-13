@@ -67,7 +67,7 @@ public class BookshelfController {
         return ResponseEntity.created(URI.create("/api/users/me/bookshelf/" + added.id())).body(added);
     }
 
-    @ApiResponse(responseCode = "200", description = "바뀐 항목. 읽은 책으로 옮기면 입고 알림은 꺼진다.")
+    @ApiResponse(responseCode = "200", description = "바뀐 항목.")
     @ApiResponse(responseCode = "404", description = "서재에 없음(BOOKSHELF_ITEM_NOT_FOUND)",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     @PatchMapping("/{itemId}")

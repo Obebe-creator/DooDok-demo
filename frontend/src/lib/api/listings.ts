@@ -1,8 +1,13 @@
 import { request } from "./http";
-import type { ListingCreateRequest, ListingDetailResponse } from "./types";
+import type { ListingCreateRequest, ListingDetailResponse, ListingPage } from "./types";
 
 /** 판매글 API. 엔드포인트는 docs/06-api-spec.md 3-5. 매물 */
 export const listingApi = {
+  /** 매물 목록·검색. 로그인 없이 볼 수 있다. 조건은 docs/06-api-spec.md GET /listings 쿼리 그대로 */
+  search(params: URLSearchParams) {
+    return request<ListingPage>(`/api/listings?${params}`);
+  },
+
   create(body: ListingCreateRequest) {
     return request<ListingDetailResponse>("/api/listings", { method: "POST", body, auth: true });
   },
