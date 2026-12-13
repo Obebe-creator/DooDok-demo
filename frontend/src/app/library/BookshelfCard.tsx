@@ -43,10 +43,13 @@ export function BookshelfCard({ item, onChange }: { item: BookshelfItem; onChang
 
       {item.status === "WANT_TO_READ" &&
         (item.onSaleCount > 0 ? (
-          // shortcut: 매물 목록 화면(/listings)이 아직 없어 글로만 보여 준다. 목록 화면을 만들면 이 책의 매물로 링크한다.
-          <p className="text-sm font-bold text-accent-strong">
+          // shortcut: 책 제목으로 검색해 제목이 비슷한 다른 책의 매물도 섞일 수 있다. 목록 API에 bookId 조건을 열면 바꾼다.
+          <Link
+            href={`/listings?${new URLSearchParams({ query: book.title })}`}
+            className="w-fit text-sm font-bold text-accent-strong underline-offset-4 hover:underline"
+          >
             매물 {item.onSaleCount}개{item.lowestPrice !== null && ` · 최저 ${won(item.lowestPrice)}`}
-          </p>
+          </Link>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[13px] text-muted">아직 매물이 없어요</span>

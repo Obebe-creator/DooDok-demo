@@ -23,6 +23,8 @@ export type BookSearchItem = Schemas["Item"];
 export type BookResponse = Schemas["BookResponse"];
 export type ListingCreateRequest = Schemas["ListingCreateRequest"];
 export type ListingDetailResponse = Schemas["ListingDetailResponse"];
+export type ListingSummary = Schemas["ListingSummaryResponse"];
+export type ListingPage = Schemas["CursorResponseListingSummaryResponse"];
 export type TradeMethod = ListingCreateRequest["tradeMethod"];
 
 export type BookshelfItem = Schemas["BookshelfItemResponse"];
