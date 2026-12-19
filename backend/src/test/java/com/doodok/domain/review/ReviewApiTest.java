@@ -1,5 +1,7 @@
 package com.doodok.domain.review;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -18,6 +20,7 @@ import com.doodok.support.IntegrationTestHelper;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -35,6 +38,9 @@ class ReviewApiTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ReviewRepository reviewRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -197,6 +203,102 @@ class ReviewApiTest {
         mockMvc.perform(get("/api/reviews/{id}", publicId)).andExpect(status().isNotFound());
         mockMvc.perform(delete("/api/reviews/{id}", publicId).header(HttpHeaders.AUTHORIZATION, readerBearer))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("발췌는 코드 포인트 기준으로 잘라 이모지를 반쪽 내지 않는다")
+    void excerptKeepsSurrogatePairs() {
+        assertThat(ReviewBookSummary.excerpt("a".repeat(119) + "😀b")).isEqualTo("a".repeat(119) + "😀");
+    }
+
+    @Test
+    @DisplayName("둘러보기는 공개 독후감이 있는 책을 모아 세고, 정렬·검색·페이지 번호를 지원한다. 최근 한 줄은 스포일러를 건너뛴다")
+    void listBooks() throws Exception {
+        Book wheel = bookRepository.save(Book.from(new ExternalBook("9788937460661", "수레바퀴 아래서", "헤르만 헤세",
+                "민음사", null, 8000, null, null)));
+        Book hidden = bookRepository.save(Book.from(new ExternalBook("9788937460999", "비밀 일기", "아무개",
+                "민음사", null, 8000, null, null)));
+        long quoted = id(create(otherBearer, "PUBLIC", false));
+        // 데미안은 후기 2개·평균 3.0, 수레바퀴는 1개·4.0이라 count와 rating 정렬 순서가 갈린다.
+        send(readerBearer, body(demian.getId(), CONTENT, 1, null).replace("\"hasSpoiler\": false", "\"hasSpoiler\": true"));
+        create(readerBearer, "PRIVATE", false);
+        send(readerBearer, body(hidden.getId(), CONTENT, 1, null).replace("PUBLIC", "PRIVATE"));
+        send(readerBearer, body(wheel.getId(), CONTENT, 4, null));
+
+        mockMvc.perform(get("/api/reviews/books"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.items[0].book.title").value("수레바퀴 아래서"))
+                .andExpect(jsonPath("$.items[1].book.title").value("데미안"))
+                .andExpect(jsonPath("$.items[1].reviewCount").value(2))
+                .andExpect(jsonPath("$.items[1].averageRating").value(3.0))
+                .andExpect(jsonPath("$.items[1].latestReviewId").value(quoted))
+                .andExpect(jsonPath("$.items[1].latestExcerpt").value(CONTENT));
+        mockMvc.perform(get("/api/reviews/books").param("sort", "count"))
+                .andExpect(jsonPath("$.items[0].book.title").value("데미안"));
+        mockMvc.perform(get("/api/reviews/books").param("sort", "rating"))
+                .andExpect(jsonPath("$.items[0].book.title").value("수레바퀴 아래서"))
+                .andExpect(jsonPath("$.items[0].averageRating").value(4.0));
+        mockMvc.perform(get("/api/reviews/books").param("query", "수레"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].book.title").value("수레바퀴 아래서"));
+
+        mockMvc.perform(get("/api/reviews/books").param("page", "2").param("size", "1"))
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.items[0].book.title").value("데미안"));
+        mockMvc.perform(get("/api/reviews/books").param("page", "3").param("size", "1"))
+                .andExpect(jsonPath("$.items.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(2));
+        mockMvc.perform(get("/api/reviews/books").param("sort", "price")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/reviews/books").param("page", "0")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("인용 후보 ID가 있어도 본문 조회 시 비공개·삭제·스포일러 글은 제외한다")
+    void recheckQuotes() throws Exception {
+        long visible = id(create(readerBearer, "PUBLIC", false));
+        long hidden = id(create(readerBearer, "PUBLIC", false));
+        long deleted = id(create(readerBearer, "PUBLIC", false));
+        long spoiler = id(create(readerBearer, "PUBLIC", true));
+        List<Long> candidates = List.of(visible, hidden, deleted, spoiler);
+
+        mockMvc.perform(patch("/api/reviews/{id}", hidden).header(HttpHeaders.AUTHORIZATION, readerBearer)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"content":"비공개로 바꾼 독후감 본문입니다.","rating":4,"visibility":"PRIVATE","hasSpoiler":false}
+                                """))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete("/api/reviews/{id}", deleted).header(HttpHeaders.AUTHORIZATION, readerBearer))
+                .andExpect(status().isNoContent());
+
+        assertThat(reviewRepository.findQuotableByIds(candidates)).extracting(Review::getId).containsExactly(visible);
+    }
+
+    @Test
+    @DisplayName("모두 스포일러인 책은 집계에 포함하고 인용 ID와 본문은 null로 반환한다")
+    void listBooksOnlySpoilers() throws Exception {
+        create(readerBearer, "PUBLIC", true).andExpect(status().isCreated());
+        mockMvc.perform(get("/api/reviews/books"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].reviewCount").value(1))
+                .andExpect(jsonPath("$.items[0].latestReviewId").value(nullValue()))
+                .andExpect(jsonPath("$.items[0].latestExcerpt").value(nullValue()));
+    }
+
+    @Test
+    @DisplayName("삭제한 글을 제외하고 남은 별점 5, 5, 4의 평균을 4.7로 반올림한다")
+    void listBooksExcludesDeletedAndRoundsRating() throws Exception {
+        id(create(readerBearer, "PUBLIC", false));
+        id(create(otherBearer, "PUBLIC", false));
+        long latest = id(send(readerBearer, body(demian.getId(), CONTENT, 4, null)));
+        long deleted = id(send(readerBearer, body(demian.getId(), CONTENT, 1, null)));
+        mockMvc.perform(delete("/api/reviews/{id}", deleted).header(HttpHeaders.AUTHORIZATION, readerBearer))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/reviews/books"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].reviewCount").value(3))
+                .andExpect(jsonPath("$.items[0].averageRating").value(4.7))
+                .andExpect(jsonPath("$.items[0].latestReviewId").value(latest));
     }
 
     private ResultActions create(String bearer, String visibility, boolean spoiler) throws Exception {

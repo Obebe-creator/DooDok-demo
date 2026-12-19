@@ -3,6 +3,7 @@ package com.doodok.domain.review;
 import com.doodok.domain.user.User;
 import com.doodok.global.exception.ErrorResponse;
 import com.doodok.global.response.CursorResponse;
+import com.doodok.global.response.PageResponse;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -11,6 +12,8 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -103,5 +106,22 @@ public class ReviewController {
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "1 이상이어야 합니다.")
             @Max(value = 50, message = "50 이하여야 합니다.") int size) {
         return reviewService.listPublicByBook(bookId, user == null ? null : user.getId(), cursor, size);
+    }
+
+    @ApiResponse(responseCode = "200", description = "공개 독후감이 있는 책 (페이지 번호). 최근 한 줄은 스포일러 없는 최근 독후감")
+    @ApiResponse(responseCode = "400", description = "요청 검증 실패",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @GetMapping("/api/reviews/books")
+    public PageResponse<ReviewBookSummary> listBooks(
+            @Parameter(description = "책 제목·저자 검색어") @RequestParam(required = false)
+            @Size(max = 100, message = "100자 이하여야 합니다.") String query,
+            @Parameter(description = "latest(최근 독후감순), count(독후감 많은순), rating(별점 높은순)")
+            @RequestParam(defaultValue = "latest")
+            @Pattern(regexp = ReviewBookSort.PATTERN, message = "latest, count, rating 중 하나여야 합니다.") String sort,
+            @Parameter(description = "1부터") @RequestParam(defaultValue = "1") @Min(value = 1, message = "1 이상이어야 합니다.")
+            @Max(value = 1000, message = "1000 이하여야 합니다.") int page,
+            @RequestParam(defaultValue = "20") @Min(value = 1, message = "1 이상이어야 합니다.")
+            @Max(value = 50, message = "50 이하여야 합니다.") int size) {
+        return reviewService.listBooks(query, ReviewBookSort.from(sort), page, size);
     }
 }

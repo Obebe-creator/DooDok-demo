@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.doodok.global.exception.BusinessException;
 import com.doodok.global.exception.CommonErrorCode;
 import com.doodok.global.exception.ErrorCode;
+import com.doodok.global.util.LikeUtils;
 import java.util.List;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
@@ -96,6 +97,6 @@ class ListingTest {
     @Test
     @DisplayName("검색어의 %, _, \\ 는 글자 그대로 찾는다")
     void escapeLike() {
-        assertThat(ListingQueryRepository.escapeLike("100%_a\\b")).isEqualTo("100\\%\\_a\\\\b");
+        assertThat(LikeUtils.escape("100%_a\\b")).isEqualTo("100\\%\\_a\\\\b");
     }
 }

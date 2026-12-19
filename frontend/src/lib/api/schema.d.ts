@@ -292,6 +292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reviews/books": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listBooks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/books/{bookId}": {
         parameters: {
             query?: never;
@@ -649,6 +665,27 @@ export interface components {
             wantToRead: number;
             /** Format: int64 */
             read: number;
+        };
+        PageResponseReviewBookSummary: {
+            items: components["schemas"]["ReviewBookSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        ReviewBookSummary: {
+            book: components["schemas"]["ReviewBook"];
+            /** Format: int64 */
+            reviewCount: number;
+            /** Format: double */
+            averageRating: number;
+            /** Format: int64 */
+            latestReviewId: number | null;
+            latestExcerpt: string | null;
         };
         BookSearchResponse: {
             items: components["schemas"]["Item"][];
@@ -1712,6 +1749,43 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BookshelfCountsResponse"];
+                };
+            };
+        };
+    };
+    listBooks: {
+        parameters: {
+            query?: {
+                /** @description 책 제목·저자 검색어 */
+                query?: string;
+                /** @description latest(최근 독후감순), count(독후감 많은순), rating(별점 높은순) */
+                sort?: string;
+                /** @description 1부터 */
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 공개 독후감이 있는 책 (페이지 번호). 최근 한 줄은 스포일러 없는 최근 독후감 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseReviewBookSummary"];
+                };
+            };
+            /** @description 요청 검증 실패 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

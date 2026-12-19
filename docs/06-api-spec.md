@@ -50,6 +50,14 @@
 ```
 - 요청: `?cursor=30&size=20` (첫 페이지는 `cursor` 생략, `size` 기본 20, 최대 50)
 
+### 목록 응답 (페이지 번호)
+화면이 페이지 번호를 보여 주고, 집계 값(독후감 수·평균 별점)으로 정렬하는 목록은 **페이지 번호 방식**을 쓴다. 집계 값은 계속 바뀌어 커서로 이어 붙이기 어렵고, 번호로 바로 이동해야 하기 때문. 지금은 독후감 둘러보기(`GET /reviews/books`)만 쓴다.
+
+```json
+{ "items": [ ... ], "page": 1, "size": 20, "totalElements": 45, "totalPages": 3 }
+```
+- 요청: `?page=1&size=20` (`page`는 1부터 1000까지, `size` 기본 20, 최대 50). 마지막보다 큰 `page`는 빈 `items`
+
 ### 에러 응답
 ```json
 {
@@ -100,6 +108,7 @@
 | | PATCH | `/reviews/{reviewId}` | 독후감 수정 | O |
 | | DELETE | `/reviews/{reviewId}` | 독후감 삭제 | O |
 | | GET | `/users/me/reviews` | 내 독후감 목록 | O |
+| | GET | `/reviews/books` | 독후감 둘러보기 (공개 독후감이 있는 책) | - |
 | 매물 | GET | `/listings` | 매물 목록·검색 | - |
 | | POST | `/listings` | 판매글 등록 | O |
 | | GET | `/listings/{listingId}` | 판매글 상세 | △ |
@@ -325,6 +334,31 @@
 
 #### GET `/users/me/reviews` 내 독후감 목록
 - 쿼리: `bookId` (특정 책의 내 독후감만), 커서 페이지네이션. 비공개 포함 최신순
+
+#### GET `/reviews/books` 독후감 둘러보기
+공개 독후감이 1편 이상 있는 책을 책 단위로 모은다. 로그인 없이 볼 수 있다.
+
+| 쿼리 | 설명 | 예시 |
+|---|---|---|
+| `query` | 책 제목·저자 검색 (100자까지) | `헤세` |
+| `sort` | `latest`(기본, 최근 독후감순), `count`(독후감 많은순), `rating`(평균 별점순, 같으면 독후감 많은순) | |
+| `page`, `size` | 페이지 번호 방식 | |
+
+```json
+{
+  "items": [
+    {
+      "book": { "id": 7, "title": "데미안", "author": "헤르만 헤세", "coverImageUrl": "https://..." },
+      "reviewCount": 12, "averageRating": 4.6,
+      "latestReviewId": 40, "latestExcerpt": "나를 찾는다는 게 거창한 일이 아니라는 걸 ..."
+    }
+  ],
+  "page": 1, "size": 20, "totalElements": 45, "totalPages": 3
+}
+```
+- 비공개·삭제된 독후감은 세지 않는다. `averageRating`은 소수 첫째 자리로 반올림
+- `latestExcerpt`는 스포일러가 아닌 최근 공개 독후감의 앞 120자 (줄바꿈은 공백으로). 모두 스포일러 글이면 `latestReviewId`·`latestExcerpt`가 `null`
+- 정렬이 같으면 최근 독후감이 달린 책이 앞이다.
 
 ### 3-5. 매물
 
@@ -741,3 +775,4 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
 | 2026-11-23 | v2.2 OpenAPI 문서 위치, `TOKEN_EXPIRED` 처리 흐름, 브라우저 호출(CORS·쿠키) 규칙 추가 |
 | 2026-11-25 | CORS 프리플라이트 캐시(1시간), 재발급 동시 요청 금지 규칙 추가 |
 | 2026-11-27 | 도서 검색·등록·상세 구현 반영: 검색 페이지 1~50, ISBN-13 없는 검색 결과 제외, 외부 API에 없는 ISBN 등록은 `404 BOOK_NOT_FOUND`, 도서 상세 `stats`는 매물·독후감 구현 때 추가 |
+| 2026-12-13 | 독후감 둘러보기(`GET /reviews/books`)와 페이지 번호 목록 응답 추가 |
