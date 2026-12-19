@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BookResponse } from "@/lib/api";
-import { emptyValues, toContent, today, validate } from "./reviewValues";
+import { dateLabel, emptyValues, reviewDateLabel, toContent, today, validate } from "./reviewValues";
 
 const book = { id: 1, title: "데미안" } as BookResponse;
 const filled = { ...emptyValues, book, rating: 4, content: "열 글자를 넘는 독후감 본문" };
@@ -32,5 +32,17 @@ describe("toContent", () => {
 describe("today", () => {
   it("UTC 시각을 서울 날짜로 바꾼다 (서울 새벽 작성 글이 전날로 보이지 않게)", () => {
     expect(today(new Date("2026-12-12T16:30:00Z"))).toBe("2026-12-13");
+  });
+});
+
+describe("dateLabel", () => {
+  it("날짜는 그대로, UTC 시각은 서울 날짜로 점 형식을 만든다", () => {
+    expect(dateLabel("2026-12-03")).toBe("2026.12.03");
+    expect(dateLabel("2026-12-12T16:30:00Z")).toBe("2026.12.13");
+  });
+
+  it("독후감은 읽은 날짜가 있으면 '읽음', 없으면 쓴 날짜", () => {
+    expect(reviewDateLabel({ readDate: "2026-12-01", createdAt: "2026-12-12T16:30:00Z" })).toBe("2026.12.01 읽음");
+    expect(reviewDateLabel({ readDate: null, createdAt: "2026-12-12T16:30:00Z" })).toBe("2026.12.13");
   });
 });
