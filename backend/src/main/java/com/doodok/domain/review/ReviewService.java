@@ -124,6 +124,10 @@ public class ReviewService {
     }
 
     private static ReviewContent validated(ReviewContent content) {
+        // @Size는 공백을 지우기 전 길이를 보므로, 저장될 길이(strip 후)로 최소 글자 수를 다시 본다.
+        if (content.content().strip().length() < 10) {
+            throw new BusinessException(CommonErrorCode.INVALID_INPUT, "10~5,000자로 입력해 주세요.");
+        }
         if (content.readDate() != null && content.readDate().isAfter(LocalDate.now(SERVICE_ZONE))) {
             throw new BusinessException(CommonErrorCode.INVALID_INPUT, "읽은 날짜는 오늘 이후일 수 없습니다.");
         }

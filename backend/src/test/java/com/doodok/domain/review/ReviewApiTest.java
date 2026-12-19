@@ -108,6 +108,8 @@ class ReviewApiTest {
                 .andExpect(jsonPath("$.errors.length()").value(5));
         send(readerBearer, body(demian.getId(), "짧아요", 5, null))
                 .andExpect(status().isBadRequest());
+        send(readerBearer, body(demian.getId(), " ".repeat(9) + "a", 5, null))
+                .andExpect(status().isBadRequest());
         send(readerBearer, body(demian.getId(), CONTENT, 6, null))
                 .andExpect(status().isBadRequest());
         send(readerBearer, body(999999L, CONTENT, 5, null))
