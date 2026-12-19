@@ -19,6 +19,8 @@ public record ReviewBookSummary(
 
     static String excerpt(String content) {
         String flat = content.strip().replaceAll("\\s+", " ");
-        return flat.length() <= EXCERPT_LENGTH ? flat : flat.substring(0, EXCERPT_LENGTH);
+        // 코드 포인트 기준으로 잘라 이모지(surrogate 쌍)가 반쪽만 남지 않게 한다.
+        return flat.codePointCount(0, flat.length()) <= EXCERPT_LENGTH
+                ? flat : flat.substring(0, flat.offsetByCodePoints(0, EXCERPT_LENGTH));
     }
 }
