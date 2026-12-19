@@ -35,6 +35,13 @@ export function valuesOf(review: Review): ReviewFormValues {
 /** 서울 기준 날짜(YYYY-MM-DD). 서버가 미래 날짜를 막는 기준(Asia/Seoul)과 같다. createdAt(UTC)을 날짜로 보여 줄 때도 쓴다. */
 export const today = (now = new Date()) => now.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 
+/** 화면용 날짜 2026.12.19. 날짜(YYYY-MM-DD)는 그대로, 시각(createdAt, UTC)은 서울 날짜로 바꾼다. */
+export const dateLabel = (value: string) => (value.length === 10 ? value : today(new Date(value))).replaceAll("-", ".");
+
+/** 독후감 날짜: 읽은 날짜가 있으면 "2026.12.19 읽음", 없으면 쓴 날짜 */
+export const reviewDateLabel = ({ readDate, createdAt }: Pick<Review, "readDate" | "createdAt">) =>
+  readDate ? `${dateLabel(readDate)} 읽음` : dateLabel(createdAt);
+
 export function validate(values: ReviewFormValues, now = new Date()): ReviewFormErrors {
   const errors: ReviewFormErrors = {};
   const length = values.content.trim().length;

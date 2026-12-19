@@ -7,7 +7,7 @@ import { won } from "@/components/listing/price";
 import { Stars } from "@/components/review/Stars";
 import { Button, buttonClass, Container, ErrorNotice } from "@/components/ui";
 import { ApiError, bookApi, reviewApi, type BookResponse, type Review, type ReviewPage } from "@/lib/api";
-import { today } from "../../reviews/reviewValues";
+import { dateLabel } from "../../reviews/reviewValues";
 
 type Load = { status: "loading" } | { status: "ready"; book: BookResponse; reviews: ReviewPage } | { status: "error"; error: unknown };
 
@@ -110,7 +110,7 @@ function ReviewItem({ review }: { review: Review }) {
         <span aria-hidden="true" className="grid size-7 place-items-center rounded-full bg-cream-soft text-xs font-bold text-brand">{writer.nickname.slice(0, 1)}</span>
         <b className="text-foreground">{writer.nickname}</b>
         <Stars rating={review.rating} className="tracking-[1px]" />
-        <span>· {today(new Date(review.createdAt)).replaceAll("-", ".")}</span>
+        <span>· {dateLabel(review.createdAt)}</span>
       </p>
       {review.content === null ? (
         <Link href={`/reviews/${review.id}`} className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-line px-4 py-3.5 text-sm text-muted hover:border-brand/40">

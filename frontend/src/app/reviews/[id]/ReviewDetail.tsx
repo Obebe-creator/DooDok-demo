@@ -10,9 +10,7 @@ import { reviewApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { ReviewLoadState } from "./ReviewLoadState";
 import { useReview } from "./useReview";
-import { today } from "../reviewValues";
-
-const dateLabel = (date: string) => date.replaceAll("-", ".");
+import { reviewDateLabel } from "../reviewValues";
 
 /** 독후감 상세. 남의 스포일러 글은 누르기 전까지 본문을 가린다. */
 export function ReviewDetail({ id }: { id: number }) {
@@ -70,7 +68,7 @@ export function ReviewDetail({ id }: { id: number }) {
 
         <p className="flex flex-wrap items-center gap-2 border-t border-line pt-5 text-sm text-muted">
           <b className="font-medium text-foreground">{review.writer.nickname}</b>
-          <span>· {review.readDate ? `${dateLabel(review.readDate)} 읽음` : dateLabel(today(new Date(review.createdAt)))}</span>
+          <span>· {reviewDateLabel(review)}</span>
           {review.visibility === "PRIVATE" && <Badge tone="brand">비공개</Badge>}
           {review.hasSpoiler && <Badge>스포일러</Badge>}
         </p>

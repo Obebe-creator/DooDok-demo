@@ -8,7 +8,7 @@ import { Stars } from "@/components/review/Stars";
 import { Badge, Button, Container, ErrorNotice } from "@/components/ui";
 import { reviewApi, type Review, type ReviewPage } from "@/lib/api";
 import { ReviewsHeader } from "../ReviewsHeader";
-import { today } from "../reviewValues";
+import { reviewDateLabel } from "../reviewValues";
 
 type Load = { status: "loading" } | { status: "ready"; page: ReviewPage } | { status: "error"; error: unknown };
 
@@ -95,7 +95,6 @@ function MyReviewList() {
 
 function MyReviewCard({ review }: { review: Review }) {
   const { book } = review;
-  const date = review.readDate ? `${review.readDate.replaceAll("-", ".")} 읽음` : today(new Date(review.createdAt)).replaceAll("-", ".");
   return (
     <Link
       href={`/reviews/${review.id}`}
@@ -110,7 +109,7 @@ function MyReviewCard({ review }: { review: Review }) {
         <Stars rating={review.rating} className="text-sm tracking-[2px]" />
         <p className="line-clamp-2 text-sm leading-relaxed">{review.content}</p>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
-          {date}
+          {reviewDateLabel(review)}
           {review.visibility === "PRIVATE" && <Badge tone="brand">비공개</Badge>}
           {review.hasSpoiler && <Badge>스포일러</Badge>}
         </p>

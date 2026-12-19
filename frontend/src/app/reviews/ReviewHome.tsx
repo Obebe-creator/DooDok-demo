@@ -88,7 +88,13 @@ export function ReviewHome() {
       )}
       {load.status === "ready" && (
         <>
-          {load.page.items.length === 0 ? (
+          {load.page.items.length === 0 && load.page.totalElements > 0 ? (
+            // 마지막 페이지를 넘긴 주소(예전 링크 등): 책은 있으니 1페이지로 안내한다.
+            <div className="grid justify-items-center gap-3 rounded-2xl border border-dashed border-line px-6 py-14 text-center">
+              <p className="font-bold">이 페이지에는 책이 없어요</p>
+              <Button variant="outline" onClick={() => go({ page: 1 })}>첫 페이지로</Button>
+            </div>
+          ) : load.page.items.length === 0 ? (
             <div className="grid gap-1 rounded-2xl border border-dashed border-line px-6 py-14 text-center">
               <p className="font-bold">{browse.query ? `‘${browse.query}’에 맞는 책이 없어요` : "아직 공개된 독후감이 없어요"}</p>
               <p className="text-sm text-muted">
