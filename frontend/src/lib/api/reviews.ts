@@ -26,6 +26,12 @@ export const reviewApi = {
     return request<ReviewBookPage>(`/api/reviews/books?${params}`);
   },
 
+  /** 내 독후감 최신순 (비공개 포함) */
+  listMine(cursor?: string) {
+    const params = new URLSearchParams(cursor ? { cursor } : {});
+    return request<ReviewPage>(`/api/users/me/reviews?${params}`, { auth: true });
+  },
+
   /** 이 책의 공개 독후감 최신순. 스포일러 글은 content가 null (로그인 없이) */
   listByBook(bookId: number, cursor?: string) {
     const params = new URLSearchParams(cursor ? { cursor } : {});
