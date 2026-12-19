@@ -9,6 +9,11 @@ export const bookApi = {
     return request<BookSearchResponse>(`/api/books/search?${params}`, { auth: true });
   },
 
+  /** 등록된 도서 한 권 (로그인 없이) */
+  get(id: number) {
+    return request<BookResponse>(`/api/books/${id}`);
+  },
+
   /** ISBN으로 도서를 등록한다. 이미 있으면 기존 도서를 돌려준다. */
   register(isbn13: string) {
     return request<BookResponse>("/api/books", { method: "POST", body: { isbn13 }, auth: true });
