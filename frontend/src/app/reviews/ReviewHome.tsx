@@ -5,11 +5,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { SearchIcon } from "@/components/icons";
 import { Cover } from "@/components/listing/Cover";
-import { Button, buttonClass, Container, ErrorNotice, inputClass } from "@/components/ui";
+import { Button, Container, ErrorNotice, inputClass } from "@/components/ui";
 import { reviewApi, type ReviewBookPage, type ReviewBookSummary } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { chipClass } from "../listings/Browse";
 import { pageNumbers, readBrowse, sorts, toParams, type BrowseQuery } from "./browse";
+import { ReviewsHeader } from "./ReviewsHeader";
 
 type Load = { status: "loading" } | { status: "ready"; page: ReviewBookPage } | { status: "error"; error: unknown };
 
@@ -52,13 +53,7 @@ export function ReviewHome() {
 
   return (
     <Container className="grid max-w-[1120px] gap-7 py-10 md:py-12">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="grid gap-1.5">
-          <h1 className="text-[28px] font-bold md:text-[32px]">독후감 둘러보기</h1>
-          <p className="text-[15px] text-muted">다른 사람들은 이 책을 어떻게 읽었을까요?</p>
-        </div>
-        <Link href="/reviews/new" className={buttonClass({ size: "lg" })}>+ 독후감 쓰기</Link>
-      </div>
+      <ReviewsHeader current="browse" />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <form role="search" onSubmit={search} className="relative min-w-70 max-w-120 flex-1">

@@ -44,7 +44,7 @@ export function ReviewDetail({ id }: { id: number }) {
     setActionError(null);
     try {
       await reviewApi.remove(review.id);
-      router.replace("/library");
+      router.replace("/reviews/mine");
     } catch (error) {
       setActionError(error);
       setBusy(false);
