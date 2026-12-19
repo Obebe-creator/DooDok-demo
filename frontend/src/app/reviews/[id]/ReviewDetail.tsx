@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Cover } from "@/components/listing/Cover";
+import { Stars } from "@/components/review/Stars";
 import { Badge, Button, buttonClass, ConfirmDialog, Container, ErrorNotice } from "@/components/ui";
 import { reviewApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -58,16 +59,11 @@ export function ReviewDetail({ id }: { id: number }) {
           <div className="grid min-w-0 content-start gap-1.5">
             <h1 className="break-words text-2xl font-bold">{book.title}</h1>
             {book.author && <p className="text-sm text-muted">{book.author}</p>}
-            <p className="text-lg tracking-widest">
-              <span aria-hidden="true">
-                <span className="text-accent">{"★".repeat(review.rating)}</span>
-                <span className="text-line">{"★".repeat(5 - review.rating)}</span>
-              </span>
-              <span className="sr-only">별점 {review.rating}점</span>
+            <p className="text-lg">
+              <Stars rating={review.rating} className="tracking-widest" />
             </p>
-            {/* shortcut: 책 상세(/books/{id})가 아직 없어 제목 검색으로 매물을 보여 준다. 책 상세를 만들면 그리로 바꾼다. */}
-            <Link href={`/listings?query=${encodeURIComponent(book.title)}`} className="text-sm font-medium text-accent-strong underline underline-offset-4">
-              이 책 매물 보기
+            <Link href={`/books/${book.id}`} className="text-sm font-medium text-accent-strong underline underline-offset-4">
+              이 책의 다른 독후감·매물 보기
             </Link>
           </div>
         </div>

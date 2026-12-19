@@ -13,7 +13,8 @@ import { readFilters, sorts, toParams, tradeFilters, type Filters } from "./filt
 
 type Load = { status: "loading" } | { status: "ready"; page: ListingPage } | { status: "error"; error: unknown };
 
-const chipClass =
+/** 필터·정렬 칩. 독후감 둘러보기도 쓴다. */
+export const chipClass =
   "h-9 rounded-full border border-line px-3.5 text-sm text-foreground hover:bg-cream-soft aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong";
 
 /** 둘러보기: 판매 중 매물 검색·필터·정렬. 조건은 주소창 쿼리에 둬서 뒤로 가기·공유·링크(/listings?query=...)가 된다. */

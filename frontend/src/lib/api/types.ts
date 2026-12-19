@@ -44,3 +44,6 @@ export type ReviewVisibility = Review["visibility"];
 export type ReviewCreateRequest = Schemas["ReviewCreateRequest"];
 /** 수정 본문. 작성 요청에서 bookId를 뺀 것 */
 export type ReviewContent = Schemas["ReviewContent"];
+export type ReviewPage = Schemas["CursorResponseReviewResponse"];
+export type ReviewBookSummary = Schemas["ReviewBookSummary"];
+export type ReviewBookPage = Schemas["PageResponseReviewBookSummary"];

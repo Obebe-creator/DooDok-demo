@@ -1,5 +1,5 @@
 import { request } from "./http";
-import type { Review, ReviewContent, ReviewCreateRequest } from "./types";
+import type { Review, ReviewBookPage, ReviewContent, ReviewCreateRequest, ReviewPage } from "./types";
 
 /** 독후감 API. 엔드포인트는 docs/06-api-spec.md 3-4 */
 export const reviewApi = {
@@ -19,5 +19,16 @@ export const reviewApi = {
 
   remove(id: number) {
     return request<void>(`/api/reviews/${id}`, { method: "DELETE", auth: true });
+  },
+
+  /** 독후감 둘러보기: 공개 독후감이 있는 책. 쿼리는 query, sort, page (로그인 없이) */
+  listBooks(params: URLSearchParams) {
+    return request<ReviewBookPage>(`/api/reviews/books?${params}`);
+  },
+
+  /** 이 책의 공개 독후감 최신순. 스포일러 글은 content가 null (로그인 없이) */
+  listByBook(bookId: number, cursor?: string) {
+    const params = new URLSearchParams(cursor ? { cursor } : {});
+    return request<ReviewPage>(`/api/books/${bookId}/reviews?${params}`);
   },
 };
