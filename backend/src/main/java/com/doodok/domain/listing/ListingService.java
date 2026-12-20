@@ -99,14 +99,6 @@ public class ListingService {
                 ListingSort.LATEST, ListingCursor.parse(cursorValue, ListingSort.LATEST), size));
     }
 
-    /** 이 책의 판매 중 매물. 없는 책이면 빈 목록이다. */
-    public CursorResponse<ListingSummaryResponse> searchByBook(Long bookId, String sortValue, String cursorValue,
-            int size) {
-        ListingSort sort = ListingSort.from(sortValue);
-        return fetch(new ListingSearchCondition(null, EnumSet.of(ListingStatus.ON_SALE), null, null, null, null,
-                null, bookId, sort, ListingCursor.parse(cursorValue, sort), size));
-    }
-
     private CursorResponse<ListingSummaryResponse> fetch(ListingSearchCondition condition) {
         List<Listing> listings = listingQueryRepository.search(condition);
         Map<Long, String> thumbnails = listingQueryRepository.thumbnails(listings.stream().map(Listing::getId).toList());
