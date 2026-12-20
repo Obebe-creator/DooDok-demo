@@ -7,7 +7,7 @@ import { SearchIcon } from "@/components/icons";
 import { ListingCard } from "@/components/listing/ListingCard";
 import { won } from "@/components/listing/price";
 import { Button, CONDITION_GRADES, conditionGrades, Container, ErrorNotice, Eyebrow, inputClass } from "@/components/ui";
-import { listingApi, type ListingPage, type ListingSummary } from "@/lib/api";
+import { bookApi, listingApi, type ListingPage, type ListingSummary } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { readFilters, sorts, toParams, tradeFilters, type Filters } from "./filters";
 
@@ -28,6 +28,18 @@ export function Browse() {
   const moreRequestId = useRef(0);
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [more, setMore] = useState<{ pending: boolean; error: unknown }>({ pending: false, error: null });
+  const [bookTitle, setBookTitle] = useState<{ id: number; title: string } | null>(null);
+
+  useEffect(() => {
+    const id = filters.bookId;
+    if (id === null) return;
+    let current = true;
+    // 제목을 못 불러와도 목록은 보이므로 실패는 "선택한 책"으로 둔다.
+    bookApi.get(id).then((book) => current && setBookTitle({ id, title: book.title }), () => {});
+    return () => {
+      current = false;
+    };
+  }, [filters.bookId]);
 
   useEffect(() => {
     let current = true;
@@ -50,7 +62,8 @@ export function Browse() {
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    apply({ query: String(new FormData(event.currentTarget).get("query")).trim() }, "push");
+    // 새 검색어는 책 한 권에 묶지 않는다.
+    apply({ query: String(new FormData(event.currentTarget).get("query")).trim(), bookId: null }, "push");
   }
 
   async function loadMore(page: ListingPage) {
@@ -97,6 +110,17 @@ export function Browse() {
         </div>
         <Button type="submit" size="lg" className="rounded-xl">검색</Button>
       </form>
+
+      {filters.bookId !== null && (
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <span>
+            <strong className="break-words">{bookTitle?.id === filters.bookId ? `『${bookTitle.title}』` : "선택한 책"}</strong>의 매물만 보고 있어요.
+          </span>
+          <button type="button" onClick={() => apply({ bookId: null }, "push")} className="font-bold text-accent-strong underline-offset-4 hover:underline">
+            모든 매물 보기
+          </button>
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex flex-wrap gap-x-6 gap-y-3">

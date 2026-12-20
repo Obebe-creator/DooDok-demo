@@ -101,7 +101,6 @@
 | 도서 | GET | `/books/search` | 외부 도서 검색 | O |
 | | POST | `/books` | ISBN으로 도서 등록(없으면 생성) | O |
 | | GET | `/books/{bookId}` | 도서 상세 | - |
-| | GET | `/books/{bookId}/listings` | 이 책의 판매 중 매물 | - |
 | | GET | `/books/{bookId}/reviews` | 이 책의 공개 독후감 | - |
 | 독후감 | POST | `/reviews` | 독후감 작성 | O |
 | | GET | `/reviews/{reviewId}` | 독후감 상세 | △ |
@@ -292,10 +291,6 @@
 - 지금은 `POST /books` 응답과 같은 필드만 준다. `stats`는 매물·독후감 기능을 만들 때 추가한다.
 - 에러: `404 BOOK_NOT_FOUND`
 
-#### GET `/books/{bookId}/listings` 이 책의 판매 중 매물
-- 쿼리: `sort=price_asc|latest` (기본 `price_asc`), 커서 페이지네이션
-- 응답 항목은 매물 목록과 같다. 없는 책이면 빈 목록을 준다.
-
 #### GET `/books/{bookId}/reviews` 이 책의 공개 독후감
 - `PUBLIC`만 최신순, 커서 페이지네이션. 항목은 독후감 상세와 같은 형식
 - 스포일러 글은 `hasSpoiler: true`, `content: null`로 내려준다. 본문은 상세 조회에서 본다.
@@ -370,6 +365,7 @@
 | `condition` | 상태 등급 | `S,A` |
 | `tradeMethod` | 거래 방법 (`BOTH`인 판매글은 둘 다에 포함) | `DIRECT`, `DELIVERY` |
 | `minPrice`, `maxPrice` | 가격 범위 | `3000`, `10000` |
+| `bookId` | 이 책의 판매글만 | `7` |
 | `sort` | `latest`(기본), `price_asc`, `price_desc` | |
 | `cursor`, `size` | 페이지네이션 | |
 

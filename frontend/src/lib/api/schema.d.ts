@@ -340,22 +340,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/books/{bookId}/listings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["byBook"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/books/search": {
         parameters: {
             query?: never;
@@ -851,6 +835,8 @@ export interface operations {
                 tradeMethod?: "DIRECT" | "DELIVERY" | "BOTH";
                 minPrice?: number;
                 maxPrice?: number;
+                /** @description 이 책의 판매글만 */
+                bookId?: number;
                 /** @description latest(기본), price_asc, price_desc */
                 sort?: string;
                 /** @description 이전 응답의 nextCursor */
@@ -1843,43 +1829,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CursorResponseReviewResponse"];
-                };
-            };
-            /** @description 요청 검증 실패, 잘못된 커서 */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    byBook: {
-        parameters: {
-            query?: {
-                /** @description price_asc(기본), latest, price_desc */
-                sort?: string;
-                /** @description 이전 응답의 nextCursor */
-                cursor?: string;
-                size?: number;
-            };
-            header?: never;
-            path: {
-                bookId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 이 책의 판매 중 매물 (커서 페이지네이션). 없는 책이면 빈 목록 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["CursorResponseListingSummaryResponse"];
                 };
             };
             /** @description 요청 검증 실패, 잘못된 커서 */

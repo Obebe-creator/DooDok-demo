@@ -322,7 +322,7 @@ class ListingApiTest {
     }
 
     @Test
-    @DisplayName("책별 매물은 로그인 없이 그 책의 판매 중인 글만 가격 낮은 순으로 보여 준다")
+    @DisplayName("bookId 조건은 로그인 없이 그 책의 판매 중인 글만 보여 주고, 다른 책·숨긴 글은 뺀다")
     void byBook() throws Exception {
         long expensive = createDirect(demian, "비싼 데미안", 7000);
         long cheap = createDirect(demian, "싼 데미안", 3000);
@@ -330,16 +330,18 @@ class ListingApiTest {
         createDirect(wheel, "수레바퀴", 2000);
         visibility(hidden, sellerBearer, true).andExpect(status().isOk());
 
-        String body = mockMvc.perform(get("/api/books/{id}/listings", demian.getId()).param("size", "1"))
+        String bookId = String.valueOf(demian.getId());
+        String body = mockMvc.perform(get("/api/listings").param("bookId", bookId).param("sort", "price_asc")
+                        .param("size", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].id").value(cheap))
                 .andExpect(jsonPath("$.hasNext").value(true))
                 .andReturn().getResponse().getContentAsString();
-        mockMvc.perform(get("/api/books/{id}/listings", demian.getId()).param("size", "1")
+        mockMvc.perform(get("/api/listings").param("bookId", bookId).param("sort", "price_asc").param("size", "1")
                         .param("cursor", JsonPath.<String>read(body, "$.nextCursor")))
                 .andExpect(jsonPath("$.items[0].id").value(expensive))
                 .andExpect(jsonPath("$.hasNext").value(false));
-        mockMvc.perform(get("/api/books/{id}/listings", 999_999))
+        mockMvc.perform(get("/api/listings").param("bookId", "999999"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0));
     }

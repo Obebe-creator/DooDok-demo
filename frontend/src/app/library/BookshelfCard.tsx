@@ -24,9 +24,8 @@ export function BookshelfCard({ item }: { item: BookshelfItem }) {
 
       {item.status === "WANT_TO_READ" &&
         (item.onSaleCount > 0 ? (
-          // shortcut: 책 제목으로 검색해 제목이 비슷한 다른 책의 매물도 섞일 수 있다. 목록 API에 bookId 조건을 열면 바꾼다.
           <Link
-            href={`/listings?${new URLSearchParams({ query: book.title })}`}
+            href={`/listings?bookId=${book.id}&sort=price_asc`}
             className="w-fit text-sm font-bold text-accent-strong underline-offset-4 hover:underline"
           >
             매물 {item.onSaleCount}개{item.lowestPrice !== null && ` · 최저 ${won(item.lowestPrice)}`}
