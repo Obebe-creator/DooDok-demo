@@ -80,11 +80,11 @@ public class ListingService {
     }
 
     public CursorResponse<ListingSummaryResponse> search(String query, Set<ListingStatus> statuses,
-            Set<ConditionGrade> conditions, TradeMethod tradeMethod, Integer minPrice, Integer maxPrice,
+            Set<ConditionGrade> conditions, TradeMethod tradeMethod, Integer minPrice, Integer maxPrice, Long bookId,
             String sortValue, String cursorValue, int size) {
         ListingSort sort = ListingSort.from(sortValue);
         var condition = new ListingSearchCondition(blankToNull(query), visibleStatuses(statuses), conditions,
-                tradeMethod, minPrice, maxPrice, null, null, sort, ListingCursor.parse(cursorValue, sort), size);
+                tradeMethod, minPrice, maxPrice, null, bookId, sort, ListingCursor.parse(cursorValue, sort), size);
         if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
             throw new BusinessException(CommonErrorCode.INVALID_INPUT, "최소 가격이 최대 가격보다 클 수 없습니다.");
         }

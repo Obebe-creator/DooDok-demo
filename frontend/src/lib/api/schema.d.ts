@@ -851,6 +851,8 @@ export interface operations {
                 tradeMethod?: "DIRECT" | "DELIVERY" | "BOTH";
                 minPrice?: number;
                 maxPrice?: number;
+                /** @description 이 책의 판매글만 */
+                bookId?: number;
                 /** @description latest(기본), price_asc, price_desc */
                 sort?: string;
                 /** @description 이전 응답의 nextCursor */

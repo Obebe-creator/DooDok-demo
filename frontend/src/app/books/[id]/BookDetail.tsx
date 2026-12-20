@@ -70,8 +70,7 @@ export function BookDetail({ id }: { id: number }) {
             {[book.author, book.publisher, book.listPrice != null && `정가 ${won(book.listPrice)}`].filter(Boolean).join(" · ")}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {/* shortcut: 매물 API에 책 id 필터가 없어 제목 검색으로 보여 준다. 필터가 생기면 bookId로 바꾼다. */}
-            <Link href={`/listings?query=${encodeURIComponent(book.title)}`} className={buttonClass({ size: "lg" })}>이 책 매물 보기</Link>
+            <Link href={`/listings?bookId=${book.id}&sort=price_asc`} className={buttonClass({ size: "lg" })}>이 책 매물 보기</Link>
           </div>
         </div>
       </section>

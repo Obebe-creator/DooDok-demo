@@ -342,6 +342,13 @@ class ListingApiTest {
         mockMvc.perform(get("/api/books/{id}/listings", 999_999))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0));
+
+        // 목록 검색의 bookId 조건: 다른 책·숨긴 글은 빠진다
+        mockMvc.perform(get("/api/listings").param("bookId", String.valueOf(demian.getId())).param("sort", "price_asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].id").value(cheap))
+                .andExpect(jsonPath("$.items[1].id").value(expensive));
     }
 
     @Test

@@ -370,6 +370,7 @@
 | `condition` | 상태 등급 | `S,A` |
 | `tradeMethod` | 거래 방법 (`BOTH`인 판매글은 둘 다에 포함) | `DIRECT`, `DELIVERY` |
 | `minPrice`, `maxPrice` | 가격 범위 | `3000`, `10000` |
+| `bookId` | 이 책의 판매글만 | `7` |
 | `sort` | `latest`(기본), `price_asc`, `price_desc` | |
 | `cursor`, `size` | 페이지네이션 | |
 

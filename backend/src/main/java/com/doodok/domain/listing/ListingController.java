@@ -119,6 +119,8 @@ public class ListingController {
             @RequestParam(required = false) TradeMethod tradeMethod,
             @RequestParam(required = false) @PositiveOrZero(message = "0 이상이어야 합니다.") Integer minPrice,
             @RequestParam(required = false) @PositiveOrZero(message = "0 이상이어야 합니다.") Integer maxPrice,
+            @Parameter(description = "이 책의 판매글만")
+            @RequestParam(required = false) Long bookId,
             @Parameter(description = "latest(기본), price_asc, price_desc")
             @RequestParam(defaultValue = "latest")
             @Pattern(regexp = ListingSort.PATTERN, message = "latest, price_asc, price_desc 중 하나여야 합니다.") String sort,
@@ -126,6 +128,7 @@ public class ListingController {
             @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "20") @Min(value = 1, message = "1 이상이어야 합니다.")
             @Max(value = 50, message = "50 이하여야 합니다.") int size) {
-        return listingService.search(query, status, condition, tradeMethod, minPrice, maxPrice, sort, cursor, size);
+        return listingService.search(query, status, condition, tradeMethod, minPrice, maxPrice, bookId, sort,
+                cursor, size);
     }
 }
