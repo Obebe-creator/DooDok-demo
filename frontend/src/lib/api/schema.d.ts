@@ -701,6 +701,11 @@ export interface components {
             coverImageUrl: string | null;
             /** Format: int32 */
             listPrice: number | null;
+            /**
+             * Format: date
+             * @description 판본 구별용 출간일
+             */
+            publishedDate: string | null;
         };
     };
     responses: never;

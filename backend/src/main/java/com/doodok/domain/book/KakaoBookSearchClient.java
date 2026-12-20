@@ -11,11 +11,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -24,15 +21,13 @@ import org.springframework.web.client.RestClientException;
  * 외부 API가 느려도 요청 스레드가 오래 묶이지 않도록 타임아웃을 짧게 둔다.
  */
 @Slf4j
-@Component
 public class KakaoBookSearchClient implements BookSearchClient {
 
     static final int PAGE_SIZE = 10;
 
     private final RestClient restClient;
 
-    @Autowired
-    public KakaoBookSearchClient(@Value("${doodok.book.kakao-api-key}") String apiKey) {
+    public KakaoBookSearchClient(String apiKey) {
         this(RestClient.builder().requestFactory(timeouts()), apiKey);
     }
 
