@@ -38,6 +38,7 @@ it("검색 결과를 눌러도 바로 등록하지 않고, 확인 카드에서 '
 
     await act(async () => button("다시 고르기").click());
     expect(container.textContent).not.toContain("이 책이 맞나요?");
+    expect(document.activeElement).toBe(input);
 
     await act(async () => button("데미안").click());
     await act(async () => button("이 책이 맞아요").click());

@@ -154,7 +154,12 @@ export function BookPicker({ inputId, book, onChange, invalid, describedBy }: Bo
             <Button onClick={() => void select(candidate)} disabled={pending !== null}>
               {pending === candidate.isbn13 ? "등록하는 중…" : "이 책이 맞아요"}
             </Button>
-            <Button variant="outline" onClick={() => { setCandidate(null); setError(null); }} disabled={pending !== null}>
+            <Button variant="outline" onClick={() => {
+                setCandidate(null);
+                setError(null);
+                // 누른 버튼이 카드와 함께 사라지므로 초점을 검색창으로 돌려 둔다.
+                document.getElementById(inputId)?.focus();
+              }} disabled={pending !== null}>
               다시 고르기
             </Button>
           </div>

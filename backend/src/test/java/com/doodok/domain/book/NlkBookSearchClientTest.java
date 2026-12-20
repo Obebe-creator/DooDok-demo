@@ -83,6 +83,27 @@ class NlkBookSearchClientTest {
     }
 
     @Test
+    void searchEncodesQueryAsData() {
+        server.expect(request -> assertThat(request.getURI().getRawQuery()).endsWith("&title=C%2B%2B%20%7Bjava%7D%20%EC%B1%85"))
+                .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
+
+        client.search("C++ {java} 책", 1);
+
+        server.verify();
+    }
+
+    @Test
+    void searchConvertsIsbn10ToIsbn13() {
+        server.expect(queryParam("isbn", "9788937460449"))
+                .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
+
+        client.search("89-374-6044-0", 1);
+
+        server.verify();
+        assertThat(NlkBookSearchClient.toIsbn13("899100104X")).isEqualTo("9788991001046");
+    }
+
+    @Test
     void findByIsbn13ReturnsExactMatchOnly() {
         server.expect(requestTo(Matchers.startsWith("https://www.nl.go.kr/seoji/SearchApi.do")))
                 .andExpect(queryParam("isbn", "9791100000001"))

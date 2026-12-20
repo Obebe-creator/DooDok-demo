@@ -20,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * 국립중앙도서관 ISBN 서지정보 API. https://www.nl.go.kr/NL/contents/N31101030500.do
  * 서점(경쟁사) 링크 의무가 없는 공공 서지 데이터라 이것을 쓴다. 분류(KDC)도 준다.
- * 검색은 필드별이라 숫자 10·13자리는 ISBN으로, 나머지는 서명(title)으로 찾는다.
+ * 검색은 필드별이라 ISBN(10·13자리)은 isbn으로, 나머지는 서명(title)으로 찾는다.
  */
 @Slf4j
 public class NlkBookSearchClient implements BookSearchClient {
@@ -50,9 +50,10 @@ public class NlkBookSearchClient implements BookSearchClient {
 
     @Override
     public Page search(String query, int page) {
-        String digits = query.replace("-", "").replace(" ", "");
-        boolean isbn = digits.matches("\\d{10}|\\d{13}");
-        Response response = call(isbn ? "isbn" : "title", isbn ? digits : query, page, PAGE_SIZE);
+        String compact = query.replace("-", "").replace(" ", "");
+        String isbn13 = compact.matches("\\d{13}") ? compact
+                : compact.matches("\\d{9}[\\dXx]") ? toIsbn13(compact) : null;
+        Response response = isbn13 != null ? call("isbn", isbn13, page, PAGE_SIZE) : call("title", query, page, PAGE_SIZE);
         List<ExternalBook> items = response.docs().stream()
                 .map(NlkBookSearchClient::toBook)
                 .filter(Objects::nonNull)
@@ -69,6 +70,19 @@ public class NlkBookSearchClient implements BookSearchClient {
                 .findFirst();
     }
 
+    /**
+     * ISBN-10 → ISBN-13 (앞에 978, 끝 검증 숫자 다시 계산).
+     * 국립중앙도서관 ISBN 검색은 앞부분 일치라 ISBN-10(978로 시작하지 않음)으로는 찾지 못한다. 옛날 책은 뒷면에 ISBN-10만 있다.
+     */
+    static String toIsbn13(String isbn10) {
+        String body = "978" + isbn10.substring(0, 9);
+        int sum = 0;
+        for (int i = 0; i < 12; i++) {
+            sum += (body.charAt(i) - '0') * (i % 2 == 0 ? 1 : 3);
+        }
+        return body + (10 - sum % 10) % 10;
+    }
+
     private Response call(String field, String value, int page, int size) {
         try {
             // 공공 API가 JSON을 charset 없는 text/html로 보내는 경우가 있어 바이트로 받아 UTF-8로 직접 읽는다.
@@ -78,8 +92,9 @@ public class NlkBookSearchClient implements BookSearchClient {
                             .queryParam("result_style", "json")
                             .queryParam("page_no", page)
                             .queryParam("page_size", size)
-                            .queryParam(field, value)
-                            .build())
+                            // 검색어는 변수로 넘겨 값으로 인코딩한다. 주소에 직접 넣으면 {}가 변수 자리로, +가 공백으로 읽힌다.
+                            .queryParam(field, "{value}")
+                            .build(value))
                     .retrieve()
                     .body(byte[].class);
             String body = bytes == null ? null : new String(bytes, StandardCharsets.UTF_8);
