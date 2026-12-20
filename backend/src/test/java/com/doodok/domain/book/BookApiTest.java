@@ -79,6 +79,7 @@ class BookApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].isbn13").value("9788937460449"))
                 .andExpect(jsonPath("$.items[0].listPrice").value(9000))
+                .andExpect(jsonPath("$.items[0].publishedDate").value("2000-12-20"))
                 .andExpect(jsonPath("$.items[0].description").doesNotExist())
                 .andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.hasNext").value(false));

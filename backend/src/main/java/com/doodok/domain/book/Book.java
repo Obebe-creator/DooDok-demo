@@ -59,9 +59,10 @@ public class Book extends BaseTimeEntity {
         this.listPrice = source.listPrice();
         this.coverImageUrl = source.coverImageUrl();
         this.description = source.description();
+        this.category = source.category();
     }
 
-    /** 외부 도서 API 결과로 만든다. 카카오는 분류를 주지 않아 category는 비워 둔다. */
+    /** 외부 도서 API 결과로 만든다. category는 국립중앙도서관의 KDC 기호이고, 카카오로 받은 책은 비어 있다. */
     public static Book from(ExternalBook source) {
         return new Book(source);
     }

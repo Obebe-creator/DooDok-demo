@@ -218,7 +218,7 @@ erDiagram
 
 ### 도서 · 독서
 **books**
-- 외부 도서 API(카카오, 알라딘) 정보를 **ISBN-13 기준으로 한 번만** 저장한다.
+- 외부 도서 API(국립중앙도서관, 키가 없으면 카카오, [ADR 0005](adr/0005-book-data-source.md)) 정보를 **ISBN-13 기준으로 한 번만** 저장한다.
 - 판매글·독후감·서재 담기 시 ISBN으로 먼저 조회하고, 없을 때만 외부 API를 호출한다.
 
 **reviews (독후감)**
@@ -353,7 +353,7 @@ CREATE TABLE books (
 );
 ```
 
-- `books`: 카카오 API는 분류를 주지 않아 `category`는 비어 있다. (알라딘 연동 시 채운다) `description`은 카카오가 주는 소개글 일부다.
+- `books`: `category`는 국립중앙도서관의 한국십진분류(KDC) 기호다. 카카오로 받은 책은 비어 있다. `description`은 출처가 주는 책소개다(없으면 비어 있음).
 
 **JPA 매핑**: `domain/user/User.java`, `domain/book/Book.java` (`BaseTimeEntity` 상속으로 `created_at`, `updated_at` 자동 기록). `ddl-auto: validate`라서 엔티티와 이 DDL이 다르면 앱이 시작되지 않는다.
 
@@ -435,3 +435,4 @@ CREATE TABLE books (
 | 2026-11-17 | v2.2 가입 전 이메일 인증 규칙과 Redis 키 구조 추가. 이후 추가할 테이블에 `user_social_accounts`, 소셜 로그인 때 `password_hash` nullable 변경 예정 |
 | 2026-11-18 | Redis 키에 IP별 요청 횟수 추가, 카운터는 Lua로 원자 처리. 4절 DDL을 V2 파일과 글자 그대로 맞춤. 1절 전체 구조에 Redis 표시 |
 | 2026-11-27 | `books` 구현(`V5__create_books.sql`). ISBN-13 형식 CHECK 제약, 카카오 기준이라 `category`는 비워 둠 |
+| 2026-12-20 | 도서 출처를 국립중앙도서관 ISBN 서지정보로 변경(ADR 0005). `category`에 KDC 저장 |
