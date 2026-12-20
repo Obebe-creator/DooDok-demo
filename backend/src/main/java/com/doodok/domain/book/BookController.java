@@ -69,4 +69,12 @@ public class BookController {
     public BookResponse get(@PathVariable Long bookId) {
         return bookService.get(bookId);
     }
+
+    @ApiResponse(responseCode = "200", description = "공개 독후감 수·평균 별점, 판매 중 매물 수·최저가")
+    @ApiResponse(responseCode = "404", description = "도서 없음",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
+    @GetMapping("/{bookId}/stats")
+    public BookStatsResponse stats(@PathVariable Long bookId) {
+        return bookService.stats(bookId);
+    }
 }

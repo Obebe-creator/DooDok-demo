@@ -44,6 +44,12 @@ public class BookService {
                 .orElseThrow(() -> new BusinessException(BookErrorCode.BOOK_NOT_FOUND));
     }
 
+    public BookStatsResponse stats(Long bookId) {
+        return bookRepository.findStats(bookId)
+                .map(BookStatsResponse::roundRating)
+                .orElseThrow(() -> new BusinessException(BookErrorCode.BOOK_NOT_FOUND));
+    }
+
     public record Registration(BookResponse book, boolean created) {
     }
 }

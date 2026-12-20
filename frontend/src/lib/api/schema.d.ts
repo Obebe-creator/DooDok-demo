@@ -324,6 +324,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/books/{bookId}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/books/{bookId}/reviews": {
         parameters: {
             query?: never;
@@ -499,6 +515,16 @@ export interface components {
         };
         BookRegisterRequest: {
             isbn13: string;
+        };
+        BookStatsResponse: {
+            /** Format: int64 */
+            reviewCount: number;
+            /** Format: double */
+            averageRating: number | null;
+            /** Format: int64 */
+            onSaleCount: number;
+            /** Format: int32 */
+            lowestPrice: number | null;
         };
         BookResponse: {
             /** Format: int64 */
@@ -1799,6 +1825,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BookResponse"];
+                };
+            };
+            /** @description 도서 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 공개 독후감 수·평균 별점, 판매 중 매물 수·최저가 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookStatsResponse"];
                 };
             };
             /** @description 도서 없음 */

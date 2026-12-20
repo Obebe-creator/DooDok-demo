@@ -21,6 +21,7 @@ export type TokenResponse = Schemas["TokenResponse"];
 export type BookSearchResponse = Schemas["BookSearchResponse"];
 export type BookSearchItem = Schemas["Item"];
 export type BookResponse = Schemas["BookResponse"];
+export type BookStats = Schemas["BookStatsResponse"];
 export type ListingCreateRequest = Schemas["ListingCreateRequest"];
 export type ListingDetailResponse = Schemas["ListingDetailResponse"];
 export type ListingSummary = Schemas["ListingSummaryResponse"];

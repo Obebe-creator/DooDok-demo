@@ -8,6 +8,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.doodok.domain.listing.ConditionGrade;
+import com.doodok.domain.listing.Listing;
+import com.doodok.domain.listing.ListingRepository;
+import com.doodok.domain.listing.TradeMethod;
+import com.doodok.domain.review.Review;
+import com.doodok.domain.review.ReviewContent;
+import com.doodok.domain.review.ReviewRepository;
+import com.doodok.domain.review.ReviewVisibility;
 import com.doodok.domain.user.User;
 import com.doodok.domain.user.UserRepository;
 import com.doodok.global.security.AccessTokens;
@@ -51,6 +59,12 @@ class BookApiTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private ListingRepository listingRepository;
+
+    @Autowired
+    private ReviewRepository reviewRepository;
 
     @Autowired
     private AccessTokens accessTokens;
@@ -175,6 +189,54 @@ class BookApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.description").value("싱클레어의 성장 이야기"));
         mockMvc.perform(get("/api/books/{id}", id + 1))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("BOOK_NOT_FOUND"));
+    }
+
+    @Test
+    @DisplayName("책 통계는 로그인 없이 공개 독후감과 판매 중 매물만 세고, 없는 책이면 404")
+    void stats() throws Exception {
+        Long id = bookService.register("9788937460449").book().id();
+        mockMvc.perform(get("/api/books/{id}/stats", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reviewCount").value(0))
+                .andExpect(jsonPath("$.averageRating").doesNotExist())
+                .andExpect(jsonPath("$.onSaleCount").value(0))
+                .andExpect(jsonPath("$.lowestPrice").doesNotExist());
+
+        Book book = bookRepository.findById(id).orElseThrow();
+        int n = 0;
+        for (var review : List.of(new Object[] {3, ReviewVisibility.PUBLIC, false},
+                new Object[] {4, ReviewVisibility.PUBLIC, false}, new Object[] {4, ReviewVisibility.PUBLIC, false},
+                new Object[] {1, ReviewVisibility.PRIVATE, false}, new Object[] {1, ReviewVisibility.PUBLIC, true})) {
+            User writer = userRepository.save(User.create("w" + (++n) + "@doodok.com", "{noop}x", "작성자" + n));
+            Review saved = Review.create(writer, book, new ReviewContent("열 글자가 넘는 독후감 본문입니다.",
+                    (Integer) review[0], null, (ReviewVisibility) review[1], false));
+            if ((Boolean) review[2]) {
+                saved.delete();
+            }
+            reviewRepository.save(saved);
+        }
+        User seller = userRepository.findAll().getFirst();
+        for (int price : new int[] {7000, 5000, 1000, 2000}) {
+            Listing listing = Listing.create(seller, book, "데미안 팝니다", price, ConditionGrade.A, null,
+                    TradeMethod.DELIVERY, null, 0, List.of());
+            if (price == 1000) {
+                listing.changeVisibility(true);
+            }
+            if (price == 2000) {
+                listing.delete();
+            }
+            listingRepository.save(listing);
+        }
+
+        mockMvc.perform(get("/api/books/{id}/stats", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reviewCount").value(3))
+                .andExpect(jsonPath("$.averageRating").value(3.7))
+                .andExpect(jsonPath("$.onSaleCount").value(2))
+                .andExpect(jsonPath("$.lowestPrice").value(5000));
+        mockMvc.perform(get("/api/books/{id}/stats", id + 1))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("BOOK_NOT_FOUND"));
     }
