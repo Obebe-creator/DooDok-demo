@@ -5,9 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { SearchIcon } from "@/components/icons";
 import { ListingSummaryCard } from "@/components/listing/ListingSummaryCard";
-import { won } from "@/components/listing/price";
 import { Button, CONDITION_GRADES, conditionGrades, Container, ErrorNotice, Eyebrow, inputClass, LoadMore } from "@/components/ui";
-import { bookApi, listingApi, type ListingSummary } from "@/lib/api";
+import { bookApi, listingApi } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useCursorList } from "@/lib/useCursorList";
 import { readFilters, sorts, toParams, tradeFilters, type Filters } from "./filters";
@@ -148,7 +147,7 @@ export function Browse() {
           <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
             {load.page.items.map((item) => (
               <li key={item.id}>
-                <ListingSummaryCard item={item} meta={tradeMeta(item)} />
+                <ListingSummaryCard item={item} />
               </li>
             ))}
           </ul>
@@ -157,12 +156,4 @@ export function Browse() {
       ))}
     </Container>
   );
-}
-
-/** 카드 등급 옆 문구: "직거래 · 택배 3,000원" */
-function tradeMeta({ tradeMethod, shippingFee }: ListingSummary) {
-  const parts = [];
-  if (tradeMethod !== "DELIVERY") parts.push("직거래");
-  if (tradeMethod !== "DIRECT") parts.push(shippingFee ? `택배 ${won(shippingFee)}` : "택배 배송비 포함");
-  return parts.join(" · ");
 }
