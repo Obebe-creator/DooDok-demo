@@ -15,7 +15,7 @@
 - [x] 회원가입 (users 테이블, BCrypt, 중복·동시 가입 방지)
 - [x] 가입 전 이메일 인증 (Redis, Mailpit, IP·이메일별 요청 제한)
 - [x] 로그인 (JWT Access Token + Refresh Token 쿠키, 로그인 시도 제한)
-- [ ] 소셜 로그인 (구글·카카오, `password_hash` nullable 마이그레이션, 계정 연결)
+- [ ] 소셜 로그인: 구글(공통 기반·계정 연결) 완료, 카카오, 프로필 정리(비밀번호 설정·탈퇴·연결 계정). 애플은 iOS 앱 때
 - [x] 외부 도서 API 연동, ISBN 기준 Book 저장 ([ADR 0005](adr/0005-book-data-source.md))
 - [x] 국립중앙도서관 인증키 발급 → 실제 응답 확인 → 검색은 카카오, 등록 정보는 국립중앙도서관과 카카오를 합침 (카카오는 유지)
 - [x] 매물 CRUD + 검색 (JPQL 동적 쿼리, 조건이 늘면 QueryDSL), 거래 방법 선택

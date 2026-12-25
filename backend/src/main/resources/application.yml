@@ -26,6 +26,16 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
 
+  # 소셜 로그인. 키가 없으면 앱은 뜨지만 구글 로그인이 구글 화면에서 실패한다.
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:not-configured}
+            client-secret: ${GOOGLE_CLIENT_SECRET:not-configured}
+            scope: openid,email,profile
+
   # 로컬 기본값은 Mailpit. 운영에서는 환경 변수로 AWS SES SMTP 값을 넣는다.
   mail:
     host: ${MAIL_HOST:localhost}
@@ -55,6 +65,8 @@ doodok:
   auth:
     jwt-secret: ${JWT_SECRET:}
     secure-cookie: ${AUTH_SECURE_COOKIE:true}
+    # 소셜 로그인을 마치고 돌아갈 프런트 주소
+    frontend-url: ${FRONTEND_URL:http://localhost:3000}
   mail:
     from: ${MAIL_FROM:no-reply@doodok.local}
   book:
