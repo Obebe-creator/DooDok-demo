@@ -6,7 +6,7 @@ import { CameraIcon } from "@/components/icons";
 import { PageTopBar } from "@/components/layout/PageTopBar";
 import { discountRate, won } from "@/components/listing/price";
 import { Button, ConfirmDialog, Container, ErrorNotice, Eyebrow, inputClass } from "@/components/ui";
-import { ApiError, listingApi } from "@/lib/api";
+import { ApiError, listingApi, type ListingDetailResponse } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { canGoBackInSite } from "@/lib/inSiteNavigation";
 import { useLeaveConfirm } from "@/lib/useLeaveConfirm";
@@ -23,22 +23,28 @@ import {
   needsPlace,
   needsShippingFee,
   toCreateRequest,
+  toUpdateRequest,
   validate,
+  valuesOf,
   type ListingField,
   type ListingFormErrors,
   type ListingFormValues,
 } from "./listingValues";
 import { TradeMethodPicker } from "./TradeMethodPicker";
 
-/** 판매글 등록 폼. 상태·제출·배치만 맡고, 칸은 Field와 각 Picker가 그린다. */
-export function ListingForm() {
+/**
+ * 판매글 등록·수정 폼. 상태·제출·배치만 맡고, 칸은 Field와 각 Picker가 그린다.
+ * listing을 주면 수정 폼이다. 책은 바꿀 수 없고, 저장하면 판매글 상세로 간다.
+ */
+export function ListingForm({ listing }: { listing?: ListingDetailResponse }) {
   const router = useRouter();
-  const [values, setValues] = useState(initialValues);
+  const [initial] = useState(() => (listing ? valuesOf(listing) : initialValues));
+  const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<ListingFormErrors>({});
   const [formError, setFormError] = useState<unknown>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const leave = useLeaveConfirm(!submitted && isDirty(values));
+  const leave = useLeaveConfirm(!submitted && isDirty(values, initial));
 
   /** 값을 바꾸면 그 칸의 에러를 지운다. 거래 방법을 바꾸면 장소·배송비 에러도 함께 지운다. */
   function update<K extends keyof ListingFormValues>(key: K, value: ListingFormValues[K], ...cleared: ListingField[]) {
@@ -50,8 +56,9 @@ export function ListingForm() {
     });
   }
 
-  /** 들어온 곳이 사이트 안이면 뒤로, 바로 열었으면 홈으로 */
-  const goBack = () => (canGoBackInSite() ? router.back() : router.push("/"));
+  /** 들어온 곳이 사이트 안이면 뒤로, 바로 열었으면 홈(수정이면 판매글 상세)으로 */
+  const goBack = () => (canGoBackInSite() ? router.back() : router.push(listing ? `/listings/${listing.id}` : "/"));
+  const text = listing ? editText : newText;
 
   // 에러를 그린 뒤 첫 에러 칸으로 포커스를 옮긴다. 제출 중에는 칸이 잠겨(disabled) 바로 옮길 수 없다.
   const focusAfterRender = useRef<ListingFormErrors | null>(null);
@@ -78,10 +85,12 @@ export function ListingForm() {
 
     setSubmitting(true);
     try {
-      const created = await listingApi.create(toCreateRequest(values));
+      const saved = listing
+        ? await listingApi.update(listing.id, toUpdateRequest(values, listing))
+        : await listingApi.create(toCreateRequest(values));
       setSubmitted(true);
-      // 뒤로 가기로 빈 작성 폼에 돌아오지 않게 replace
-      router.replace(`/listings/${created.id}`);
+      // 뒤로 가기로 작성 폼에 돌아오지 않게 replace
+      router.replace(`/listings/${saved.id}`);
     } catch (cause) {
       setSubmitting(false);
       if (!(cause instanceof ApiError)) return setFormError(cause);
@@ -100,16 +109,16 @@ export function ListingForm() {
 
   return (
     <>
-      <PageTopBar title="책 판매하기" onBack={() => leave.requestLeave(goBack)} />
+      <PageTopBar title={text.title} onBack={() => leave.requestLeave(goBack)} />
 
       <Container className="grid gap-10 pb-32 pt-6 md:grid-cols-[minmax(0,680px)_minmax(260px,400px)] md:justify-between md:gap-8 md:pb-20 md:pt-14 lg:gap-14">
         <form noValidate onSubmit={submit} className="grid min-w-0 gap-8">
           {/* 제출 중에는 모든 칸을 잠근다. 응답을 기다리는 동안 바꾼 값이 요청에 들어가지 않고 버려지지 않게 */}
           <fieldset disabled={submitting} className="contents">
             <div className="hidden gap-2 md:grid">
-              <Eyebrow>Sell a Book</Eyebrow>
-              <h1 className="text-4xl font-medium">책 판매하기</h1>
-              <p className="text-muted">책을 고르고, 상태와 가격만 정하면 돼요.</p>
+              <Eyebrow>{text.eyebrow}</Eyebrow>
+              <h1 className="text-4xl font-medium">{text.title}</h1>
+              <p className="text-muted">{text.lead}</p>
             </div>
 
             <Field label="책" htmlFor={book ? undefined : fieldIds.bookId} error={errors.bookId} errorId={errorId("bookId")}>
@@ -119,6 +128,7 @@ export function ListingForm() {
                 onChange={(next) => update("book", next, "bookId")}
                 invalid={Boolean(errors.bookId)}
                 describedBy={describe("bookId")}
+                locked={Boolean(listing)}
               />
             </Field>
 
@@ -236,7 +246,7 @@ export function ListingForm() {
                 취소
               </Button>
               <Button type="submit" size="lg" className="w-full shadow-card md:w-auto md:min-w-[220px]" disabled={submitting}>
-                {submitting ? "올리는 중…" : "판매글 올리기"}
+                {submitting ? text.submitting : text.submit}
               </Button>
             </div>
           </fieldset>
@@ -247,9 +257,9 @@ export function ListingForm() {
 
       <ConfirmDialog
         open={leave.open}
-        title="작성을 그만둘까요?"
+        title={text.leaveTitle}
         description="지금 나가면 입력한 내용이 저장되지 않아요."
-        cancelLabel="계속 작성"
+        cancelLabel={text.stay}
         confirmLabel="나가기"
         onCancel={leave.cancelLeave}
         onConfirm={leave.confirmLeave}
@@ -257,3 +267,23 @@ export function ListingForm() {
     </>
   );
 }
+
+const newText = {
+  title: "책 판매하기",
+  eyebrow: "Sell a Book",
+  lead: "책을 고르고, 상태와 가격만 정하면 돼요.",
+  submit: "판매글 올리기",
+  submitting: "올리는 중…",
+  leaveTitle: "작성을 그만둘까요?",
+  stay: "계속 작성",
+};
+
+const editText = {
+  title: "판매글 수정",
+  eyebrow: "Edit Listing",
+  lead: "책은 바꿀 수 없어요. 다른 책이면 새 판매글을 올려 주세요.",
+  submit: "수정 완료",
+  submitting: "저장하는 중…",
+  leaveTitle: "수정을 그만둘까요?",
+  stay: "계속 수정",
+};

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { BookResponse } from "@/lib/api";
-import { initialValues, isDirty, toCreateRequest, validate, type ListingFormValues } from "./listingValues";
+import type { BookResponse, ListingDetailResponse } from "@/lib/api";
+import { initialValues, isDirty, toCreateRequest, toUpdateRequest, validate, valuesOf, type ListingFormValues } from "./listingValues";
 
 const book: BookResponse = {
   id: 7, isbn13: "9788936434267", title: "아몬드", author: "손원평", publisher: "창비", publishedDate: "2017-03-31",
@@ -74,5 +74,31 @@ describe("isDirty", () => {
 
   it("책은 같은 도서면 새 객체여도 바뀌지 않은 것으로 본다", () => {
     expect(isDirty({ ...initialValues, book: { ...book } }, { ...initialValues, book })).toBe(false);
+  });
+});
+
+describe("수정", () => {
+  const listing: ListingDetailResponse = {
+    id: 3, title: "아몬드", price: 6000, conditionGrade: "B", description: null, status: "ON_SALE",
+    tradeMethod: "DELIVERY", tradePlace: null, shippingFee: 0,
+    images: [{ url: "https://img/2.jpg", sortOrder: 1 }, { url: "https://img/1.jpg", sortOrder: 0 }],
+    book: { id: 7, isbn13: "9788936434267", title: "아몬드", author: "손원평", coverImageUrl: null, listPrice: 12000 },
+    seller: { id: 1, nickname: "책읽는곰" }, isMine: true, createdAt: "2026-12-25T00:00:00Z",
+  };
+
+  it("판매글 값으로 폼을 채우고, 그대로면 바뀌지 않은 것으로 본다", () => {
+    const values = valuesOf(listing);
+    expect(values).toMatchObject({ title: "아몬드", price: "6000", shippingFee: "0", tradePlace: "", description: "" });
+    expect(values.book?.id).toBe(7);
+    expect(validate(values)).toEqual({});
+    expect(isDirty(values, valuesOf(listing))).toBe(false);
+    expect(isDirty({ ...values, price: "5000" }, valuesOf(listing))).toBe(true);
+  });
+
+  it("책 id 없이 보내고, 지금 이미지를 순서대로 다시 보낸다", () => {
+    expect(toUpdateRequest({ ...valuesOf(listing), price: "5000" }, listing)).toEqual({
+      title: "아몬드", price: 5000, conditionGrade: "B", tradeMethod: "DELIVERY", shippingFee: 0,
+      imageUrls: ["https://img/1.jpg", "https://img/2.jpg"],
+    });
   });
 });

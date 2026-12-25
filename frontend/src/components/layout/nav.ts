@@ -17,11 +17,11 @@ export const tabNav = [
   { key: "library", href: "/library", label: "내 서재" },
 ] as const;
 
-/** 작성 화면처럼 모바일에서 사이트 헤더·하단 탭바 대신 화면 자체의 상단 바와 하단 버튼을 쓰는 경로 */
-const focusedPaths = ["/listings/new"];
+/** 작성·수정 화면처럼 모바일에서 사이트 헤더·하단 탭바 대신 화면 자체의 상단 바와 하단 버튼을 쓰는 경로 */
+const focusedPaths = [/^\/listings\/new$/, /^\/listings\/\d+\/edit$/];
 
 export function isFocusedPath(pathname: string) {
-  return focusedPaths.includes(pathname);
+  return focusedPaths.some((path) => path.test(pathname));
 }
 
 /**
