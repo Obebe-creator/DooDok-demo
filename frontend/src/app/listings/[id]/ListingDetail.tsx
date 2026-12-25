@@ -98,7 +98,7 @@ export function ListingDetail({ id }: { id: number }) {
     setConfirmDelete(false);
     void run(async () => {
       await listingApi.remove(listing.id);
-      router.replace("/");
+      router.replace("/listings/mine");
     });
   };
 

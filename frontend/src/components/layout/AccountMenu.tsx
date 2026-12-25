@@ -81,10 +81,7 @@ export function AccountMenu({ state }: { state: Authenticated }) {
           <hr className="border-line" />
           <Link href="/profile" className={itemClass}>프로필</Link>
           <Link href="/reviews/mine" className={itemClass}>내 독후감</Link>
-          {/* shortcut: 내 판매글 화면이 아직 없어 막아 둔다. 화면을 만들면 링크로 바꾼다. */}
-          <button type="button" className={itemClass} disabled>
-            내 판매글 <span className="text-xs">준비 중</span>
-          </button>
+          <Link href="/listings/mine" className={itemClass}>내 판매글</Link>
           <hr className="border-line" />
           <button type="button" className={itemClass} disabled={pending} onClick={() => void signOut()}>
             {pending ? "로그아웃 중…" : "로그아웃"}

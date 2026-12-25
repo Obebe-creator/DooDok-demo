@@ -8,6 +8,12 @@ export const listingApi = {
     return request<ListingPage>(`/api/listings?${params}`);
   },
 
+  /** 내 판매글 최신순 (숨김·예약·판매 완료 포함, 삭제 제외) */
+  listMine(cursor?: string) {
+    const params = new URLSearchParams(cursor ? { cursor } : {});
+    return request<ListingPage>(`/api/users/me/listings?${params}`, { auth: true });
+  },
+
   create(body: ListingCreateRequest) {
     return request<ListingDetailResponse>("/api/listings", { method: "POST", body, auth: true });
   },
