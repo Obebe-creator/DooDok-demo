@@ -127,16 +127,18 @@ public class NlkBookSearchClient implements BookSearchClient {
 
     /**
      * 역할 표기를 떼고 쉼표로 잇는다. "지은이: 한강" → "한강", "헤르만 헤세 지음 ; 전영애 옮김" → "헤르만 헤세, 전영애".
-     * 출판사가 입력한 그대로라 "저자 : …;역자 : …"처럼 형식이 제각각이다.
+     * 출판사가 입력한 그대로라 "저자 : …;역자 : …", "생텍주페리 지음 송태효 옮김", "글·그림: 백희나"처럼 형식이 제각각이다.
+     * 이름 뒤 역할어는 공백 뒤에 따로 쓴 것만 뗀다. 붙여 쓴 것("홍길동지음")까지 떼면 이름 끝 음절이 잘릴 수 있다.
      */
     static String cleanAuthor(String value) {
         if (value == null) {
             return null;
         }
-        String joined = Arrays.stream(value.split(";"))
-                .map(part -> part.strip()
-                        .replaceFirst("^[가-힣]{1,4}\\s*:\\s*", "")
-                        .replaceFirst("\\s+(지음|옮김|엮음|그림|원작|글|저|역|편|감수)$", ""))
+        // 이름 뒤 역할어를 구분자(;)로 바꿔, 역할어로만 이어진 "A 지음 B 옮김"도 사람별로 나눈다.
+        String separated = value.replaceAll("\\s+(지음|옮김|엮음|그림|원작|편저|글|저|역|편|감수|著|譯)(?=[\\s,;]|$)", ";");
+        String joined = Arrays.stream(separated.split(";"))
+                .map(part -> part.replaceAll("^[\\s,]+|[\\s,]+$", "")
+                        .replaceFirst("^[가-힣]{1,4}(\\s*[·,]\\s*[가-힣]{1,4})*\\s*:\\s*", ""))
                 .filter(part -> !part.isBlank())
                 .collect(Collectors.joining(", "));
         return joined.isEmpty() ? null : joined;

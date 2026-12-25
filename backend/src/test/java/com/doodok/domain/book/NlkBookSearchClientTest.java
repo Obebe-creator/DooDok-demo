@@ -108,6 +108,17 @@ class NlkBookSearchClientTest {
         assertThat(NlkBookSearchClient.cleanAuthor("지은이: 한강")).isEqualTo("한강");
         assertThat(NlkBookSearchClient.cleanAuthor("저자 : 헤르만 헤세;역자 : 지선유;")).isEqualTo("헤르만 헤세, 지선유");
         assertThat(NlkBookSearchClient.cleanAuthor("헤르만 헤세 원작 ;조경희 엮음 ;제딧 그림")).isEqualTo("헤르만 헤세, 조경희, 제딧");
+        // 아래는 실제 응답에서 본 형식
+        assertThat(NlkBookSearchClient.cleanAuthor("생텍주페리 지음 송태효 옮김")).isEqualTo("생텍주페리, 송태효");
+        assertThat(NlkBookSearchClient.cleanAuthor("Antoine de Saint-Exupery 著;金慶淳 옮김")).isEqualTo("Antoine de Saint-Exupery, 金慶淳");
+        assertThat(NlkBookSearchClient.cleanAuthor("최태규 편저")).isEqualTo("최태규");
+        assertThat(NlkBookSearchClient.cleanAuthor("노벨 편집부 엮음")).isEqualTo("노벨 편집부");
+        assertThat(NlkBookSearchClient.cleanAuthor("원작자 : 므앙이")).isEqualTo("므앙이");
+        assertThat(NlkBookSearchClient.cleanAuthor("홍길동 글, 김철수 그림")).isEqualTo("홍길동, 김철수");
+        assertThat(NlkBookSearchClient.cleanAuthor("글·그림: 백희나")).isEqualTo("백희나");
+        assertThat(NlkBookSearchClient.cleanAuthor("지은이, 옮긴이: 홍길동")).isEqualTo("홍길동");
+        // 붙여 쓴 역할어는 이름이 잘릴 수 있어 그대로 둔다.
+        assertThat(NlkBookSearchClient.cleanAuthor("홍길동지음")).isEqualTo("홍길동지음");
         assertThat(NlkBookSearchClient.cleanAuthor(" ; ")).isNull();
     }
 
