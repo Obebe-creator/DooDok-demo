@@ -7,9 +7,11 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
@@ -118,9 +120,28 @@ public class NlkBookSearchClient implements BookSearchClient {
             return null;
         }
         Integer price = parsePrice(doc.price());
-        return new ExternalBook(isbn13, doc.title().strip(), blankToNull(doc.author()), blankToNull(doc.publisher()),
+        return new ExternalBook(isbn13, doc.title().strip(), cleanAuthor(doc.author()), blankToNull(doc.publisher()),
                 parseDate(doc.publishDate()), price, blankToNull(doc.coverUrl()), blankToNull(doc.introduction()),
                 blankToNull(doc.kdc()));
+    }
+
+    /**
+     * 역할 표기를 떼고 쉼표로 잇는다. "지은이: 한강" → "한강", "헤르만 헤세 지음 ; 전영애 옮김" → "헤르만 헤세, 전영애".
+     * 출판사가 입력한 그대로라 "저자 : …;역자 : …", "생텍주페리 지음 송태효 옮김", "글·그림: 백희나"처럼 형식이 제각각이다.
+     * 이름 뒤 역할어는 공백 뒤에 따로 쓴 것만 뗀다. 붙여 쓴 것("홍길동지음")까지 떼면 이름 끝 음절이 잘릴 수 있다.
+     */
+    static String cleanAuthor(String value) {
+        if (value == null) {
+            return null;
+        }
+        // 이름 뒤 역할어를 구분자(;)로 바꿔, 역할어로만 이어진 "A 지음 B 옮김"도 사람별로 나눈다.
+        String separated = value.replaceAll("\\s+(지음|옮김|엮음|그림|원작|편저|글|저|역|편|감수|著|譯)(?=[\\s,;]|$)", ";");
+        String joined = Arrays.stream(separated.split(";"))
+                .map(part -> part.replaceAll("^[\\s,]+|[\\s,]+$", "")
+                        .replaceFirst("^[가-힣]{1,4}(\\s*[·,]\\s*[가-힣]{1,4})*\\s*:\\s*", ""))
+                .filter(part -> !part.isBlank())
+                .collect(Collectors.joining(", "));
+        return joined.isEmpty() ? null : joined;
     }
 
     /** "20001220" 형태. 다른 형식이면 숫자만 모아 8자리일 때만 읽는다. */
