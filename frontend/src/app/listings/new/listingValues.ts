@@ -1,5 +1,5 @@
 import type { ConditionGrade } from "@/components/ui";
-import type { BookResponse, ListingCreateRequest, TradeMethod } from "@/lib/api";
+import type { BookResponse, ListingCreateRequest, ListingDetailResponse, ListingUpdateRequest, TradeMethod } from "@/lib/api";
 
 /** 서버 검증(ListingCreateRequest)과 같은 한도 */
 export const LIMITS = { title: 100, description: 2000, tradePlace: 100, price: 10_000_000, shippingFee: 100_000 } as const;
@@ -77,15 +77,41 @@ export function validate(values: ListingFormValues): ListingFormErrors {
   return errors;
 }
 
+/** 수정 폼의 처음 값. 책은 바꿀 수 없어 판매글이 주는 값만 채운다. (출판사·출간일 등은 null) */
+export function valuesOf(listing: ListingDetailResponse): ListingFormValues {
+  return {
+    book: { ...listing.book, publisher: null, publishedDate: null, description: null, category: null },
+    title: listing.title,
+    conditionGrade: listing.conditionGrade,
+    price: String(listing.price),
+    tradeMethod: listing.tradeMethod,
+    tradePlace: listing.tradePlace ?? "",
+    shippingFee: listing.shippingFee === null ? "" : String(listing.shippingFee),
+    description: listing.description ?? "",
+  };
+}
+
+/** 수정 요청. 보내지 않은 이미지는 서버가 지우므로 지금 이미지를 그대로 다시 보낸다. */
+export function toUpdateRequest(values: ListingFormValues, listing: ListingDetailResponse): ListingUpdateRequest {
+  return {
+    ...toFields(values),
+    imageUrls: [...listing.images].sort((a, b) => a.sortOrder - b.sortOrder).map((image) => image.url),
+  };
+}
+
+export function toCreateRequest(values: ListingFormValues): ListingCreateRequest {
+  if (!values.book) throw new Error("validate를 먼저 통과해야 합니다.");
+  return { bookId: values.book.id, ...toFields(values) };
+}
+
 /**
- * 보낼 요청을 만든다. validate를 통과한 값만 넣는다.
+ * 등록·수정이 함께 보내는 칸. validate를 통과한 값만 넣는다.
  * 거래 방법에 맞지 않는 칸은 화면에 남아 있어도 보내지 않는다. (서버는 보내면 INVALID_TRADE_OPTION)
  */
-export function toCreateRequest(values: ListingFormValues): ListingCreateRequest {
-  if (!values.book || !values.conditionGrade) throw new Error("validate를 먼저 통과해야 합니다.");
+function toFields(values: ListingFormValues): ListingUpdateRequest {
+  if (!values.conditionGrade) throw new Error("validate를 먼저 통과해야 합니다.");
   const description = values.description.trim();
   return {
-    bookId: values.book.id,
     title: values.title.trim(),
     price: Number(values.price),
     conditionGrade: values.conditionGrade,

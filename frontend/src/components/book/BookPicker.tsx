@@ -16,13 +16,15 @@ type BookPickerProps = {
   onChange: (book: BookResponse | null) => void;
   invalid: boolean;
   describedBy?: string;
+  /** 수정 화면처럼 책을 바꿀 수 없으면 "다른 책 선택"을 숨긴다. */
+  locked?: boolean;
 };
 
 /**
  * 책 검색 → 고르면 확인 카드(출판사·출간일·ISBN)를 보여 주고, "맞아요"를 눌러야 POST /api/books로 등록해 bookId를 얻는다.
  * 같은 제목의 다른 판본을 잘못 고르면 판매글의 책이 실물과 달라지므로 한 번 더 확인받는다.
  */
-export function BookPicker({ inputId, book, onChange, invalid, describedBy }: BookPickerProps) {
+export function BookPicker({ inputId, book, onChange, invalid, describedBy, locked = false }: BookPickerProps) {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState<Search | null>(null);
   const [pending, setPending] = useState<"search" | string | null>(null);
@@ -81,16 +83,18 @@ export function BookPicker({ inputId, book, onChange, invalid, describedBy }: Bo
           {meta && <p className="truncate text-sm text-muted">{meta}</p>}
           {book.listPrice !== null && <p className="text-sm text-muted">정가 {won(book.listPrice)}</p>}
         </div>
-        <button
-          type="button"
-          onClick={() => onChange(null)}
-          id={inputId}
-          aria-describedby={describedBy}
-          className="shrink-0 text-sm font-medium text-accent-strong underline underline-offset-4 hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
-        >
-          <span className="md:hidden">변경</span>
-          <span className="hidden md:inline">다른 책 선택</span>
-        </button>
+        {!locked && (
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            id={inputId}
+            aria-describedby={describedBy}
+            className="shrink-0 text-sm font-medium text-accent-strong underline underline-offset-4 hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
+          >
+            <span className="md:hidden">변경</span>
+            <span className="hidden md:inline">다른 책 선택</span>
+          </button>
+        )}
       </div>
     );
   }

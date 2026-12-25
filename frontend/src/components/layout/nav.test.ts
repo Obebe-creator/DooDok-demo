@@ -27,9 +27,11 @@ describe("isActivePath", () => {
 });
 
 describe("isFocusedPath", () => {
-  it("작성 화면만 해당하고 하위·이웃 경로는 아니다", () => {
+  it("작성·수정 화면만 해당하고 하위·이웃 경로는 아니다", () => {
     expect(isFocusedPath("/listings/new")).toBe(true);
     expect(isFocusedPath("/listings")).toBe(false);
     expect(isFocusedPath("/listings/7")).toBe(false);
+    expect(isFocusedPath("/listings/7/edit")).toBe(true);
+    expect(isFocusedPath("/listings/mine/edit")).toBe(false);
   });
 });

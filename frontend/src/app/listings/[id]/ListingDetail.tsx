@@ -151,6 +151,9 @@ export function ListingDetail({ id }: { id: number }) {
 
         {listing.isMine ? (
           <div className="flex flex-wrap gap-3">
+            {listing.status === "ON_SALE" && (
+              <Link href={`/listings/${listing.id}/edit`} className={buttonClass({ size: "lg" })}>수정</Link>
+            )}
             {canToggle && (
               <Button variant="outline" size="lg" disabled={busy} onClick={() => void toggleVisibility()}>
                 {listing.status === "HIDDEN" ? "다시 보이기" : "숨기기"}
