@@ -613,7 +613,7 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
     {
       "id": 15, "status": "WANT_TO_READ",
       "book": { "id": 12, "title": "수레바퀴 아래서", "author": "헤르만 헤세", "coverImageUrl": "https://..." },
-      "onSaleCount": 2, "lowestPrice": 4500,
+      "onSaleCount": 2, "lowestPrice": 4500, "myReviewId": null,
       "createdAt": "..."
     }
   ],
@@ -621,7 +621,7 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
 }
 ```
 - `onSaleCount`, `lowestPrice`: 이 책의 판매 중 매물 수와 최저가. 매물이 없으면 `0`, `null`
-- 내 독후감 수(`myReviewCount`)는 독후감 기능을 만들 때 추가한다.
+- `myReviewId`: 이 책에 내가 쓴 최신 독후감 id(삭제 제외). 한 책에 여러 편 쓸 수 있어 가장 최근 글 하나만 준다. 없으면 `null`
 
 #### GET `/users/me/bookshelf/counts` 칸별 권수
 ```json

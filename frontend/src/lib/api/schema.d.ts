@@ -408,6 +408,8 @@ export interface components {
             onSaleCount: number;
             /** Format: int32 */
             lowestPrice: number | null;
+            /** Format: int64 */
+            myReviewId: number | null;
             /** Format: date-time */
             createdAt: string;
         };

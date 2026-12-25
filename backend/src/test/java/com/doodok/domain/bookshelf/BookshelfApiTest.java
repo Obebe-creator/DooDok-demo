@@ -14,6 +14,10 @@ import com.doodok.domain.listing.ConditionGrade;
 import com.doodok.domain.listing.Listing;
 import com.doodok.domain.listing.ListingRepository;
 import com.doodok.domain.listing.TradeMethod;
+import com.doodok.domain.review.Review;
+import com.doodok.domain.review.ReviewContent;
+import com.doodok.domain.review.ReviewRepository;
+import com.doodok.domain.review.ReviewVisibility;
 import com.doodok.domain.user.User;
 import com.doodok.domain.user.UserRepository;
 import com.doodok.global.security.AccessTokens;
@@ -45,6 +49,9 @@ class BookshelfApiTest {
 
     @Autowired
     private ListingRepository listingRepository;
+
+    @Autowired
+    private ReviewRepository reviewRepository;
 
     @Autowired
     private AccessTokens accessTokens;
@@ -151,6 +158,34 @@ class BookshelfApiTest {
         mockMvc.perform(get("/api/users/me/bookshelf").param("status", "READ").param("cursor", "abc")
                         .header(HttpHeaders.AUTHORIZATION, readerBearer))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("항목마다 이 책에 내가 쓴 최신 독후감 id를 준다. 삭제한 글과 남의 글은 빼고, 없으면 null이다")
+    void myReviewId() throws Exception {
+        add(readerBearer, demian, "READ");
+        add(readerBearer, wheel, "READ");
+        User other = userRepository.findByEmailAndDeletedAtIsNull("other@doodok.com").orElseThrow();
+        review(reader, demian, false);
+        long latest = review(reader, demian, false);
+        review(reader, demian, true);
+        review(other, demian, false);
+        review(reader, wheel, true);
+
+        mockMvc.perform(get("/api/users/me/bookshelf").param("status", "READ")
+                        .header(HttpHeaders.AUTHORIZATION, readerBearer))
+                .andExpect(jsonPath("$.items[0].book.title").value("수레바퀴 아래서"))
+                .andExpect(jsonPath("$.items[0].myReviewId").doesNotExist())
+                .andExpect(jsonPath("$.items[1].myReviewId").value(latest));
+    }
+
+    private long review(User writer, Book book, boolean deleted) {
+        Review review = Review.create(writer, book, new ReviewContent("열 글자가 넘는 독후감 본문입니다.", 4, null,
+                ReviewVisibility.PRIVATE, false));
+        if (deleted) {
+            review.delete();
+        }
+        return reviewRepository.save(review).getId();
     }
 
     @Test
