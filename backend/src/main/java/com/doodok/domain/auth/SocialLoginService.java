@@ -1,0 +1,64 @@
+package com.doodok.domain.auth;
+
+import com.doodok.domain.user.User;
+import com.doodok.domain.user.UserRepository;
+import com.doodok.global.exception.BusinessException;
+import java.security.SecureRandom;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 소셜 계정으로 로그인한다. 처음이면 같은 이메일의 회원에 연결하거나 새로 가입시킨다.
+ * 연결 규칙: docs/06-api-spec.md 소셜 로그인
+ */
+@Service
+@RequiredArgsConstructor
+public class SocialLoginService {
+
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final UserRepository users;
+    private final JdbcTemplate jdbc;
+    private final LoginService loginService;
+
+    /**
+     * @param email         제공자가 준 이메일. 제공자가 인증한 이메일일 때만 연결·가입에 쓴다.
+     * @param emailVerified 제공자가 이메일 소유를 확인했는지 (구글 email_verified)
+     */
+    // shortcut: 같은 사람이 처음 로그인을 동시에 두 번 하면 유니크 제약에 걸려 한쪽이 500. 드물어서 재시도는 두지 않는다.
+    @Transactional
+    public LoginService.Session login(SocialProvider provider, String providerUserId, String email, boolean emailVerified) {
+        List<Long> linked = jdbc.queryForList("""
+                SELECT u.id FROM user_social_accounts s JOIN users u ON u.id = s.user_id
+                WHERE s.provider = ? AND s.provider_user_id = ? AND u.deleted_at IS NULL
+                """, Long.class, provider.name(), providerUserId);
+        if (!linked.isEmpty()) {
+            return loginService.issue(users.getReferenceById(linked.getFirst()));
+        }
+
+        String normalized = EmailNormalizer.normalize(email);
+        if (!emailVerified || normalized == null || normalized.isBlank() || normalized.length() > 255) {
+            throw new BusinessException(AuthErrorCode.SOCIAL_EMAIL_UNAVAILABLE);
+        }
+        // 자체 가입 이메일은 가입 전에 인증했으므로(ADR 0003) 같은 이메일이면 같은 사람으로 보고 연결한다.
+        User user = users.findByEmailAndDeletedAtIsNull(normalized)
+                .orElseGet(() -> users.saveAndFlush(User.createSocial(normalized, newNickname())));
+        jdbc.update("INSERT INTO user_social_accounts (user_id, provider, provider_user_id) VALUES (?, ?, ?)",
+                user.getId(), provider.name(), providerUserId);
+        return loginService.issue(user);
+    }
+
+    /** 임시 닉네임 "독자" + 숫자 6자리. 회원이 프로필에서 바꾼다. */
+    private String newNickname() {
+        for (int i = 0; i < 5; i++) {
+            String nickname = "독자" + (100000 + RANDOM.nextInt(900000));
+            if (!users.existsByNicknameAndDeletedAtIsNull(nickname)) {
+                return nickname;
+            }
+        }
+        throw new IllegalStateException("임시 닉네임을 만들지 못했습니다.");
+    }
+}

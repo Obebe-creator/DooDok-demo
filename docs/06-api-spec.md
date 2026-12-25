@@ -95,6 +95,7 @@
 | | POST | `/auth/login` | 로그인 | - |
 | | POST | `/auth/refresh` | 토큰 재발급 | 쿠키 |
 | | POST | `/auth/logout` | 로그아웃 (Refresh 쿠키) | - |
+| | GET | `/auth/oauth/{provider}` | 소셜 로그인 시작 (브라우저 이동, `google`) | - |
 | 회원 | GET | `/users/me` | 내 정보 | O |
 | | PATCH | `/users/me` | 내 정보 수정 | O |
 | | GET | `/users/{userId}` | 다른 회원 프로필 | - |
@@ -224,6 +225,23 @@
 #### POST `/auth/logout` 로그아웃
 - Refresh 쿠키에 해당하는 토큰을 폐기하고 쿠키를 삭제한다. Access Token이 만료됐거나 없어도 호출할 수 있다. 쿠키가 없거나 이미 폐기돼도 `204 No Content`와 쿠키 만료 헤더를 반환한다.
 - 이미 발급된 Access Token은 만료까지 유효하다.
+
+#### GET `/auth/oauth/{provider}` 소셜 로그인
+```
+① 브라우저 → GET /api/auth/oauth/google           → 302 구글 로그인·동의 화면 (state는 HTTP 세션에 잠깐 보관)
+② 구글 → GET /login/oauth2/code/google?code=...    → 백엔드가 code로 ID 토큰을 받아 회원을 찾거나 만든다
+③ 302 {FRONTEND_URL}/  (+ Set-Cookie: refreshToken=...)  → 프런트가 POST /auth/refresh로 세션을 복원
+   실패하면 302 {FRONTEND_URL}/login?error=social
+```
+- JSON API가 아니라 브라우저가 페이지째 이동하는 주소다. `fetch`로 부르지 않는다. 지금은 `google`만 있다. (카카오는 다음 단계)
+- Access Token은 주소에 싣지 않는다. Refresh 쿠키만 주고, 프런트는 처음 열릴 때 하는 세션 복원으로 Access Token을 받는다.
+- 회원 찾기·연결 규칙 (`user_social_accounts`):
+  1. 이 소셜 계정이 연결된 회원이 있으면 그 회원으로 로그인한다. 소셜 쪽 이메일이 바뀌어도 상관없다.
+  2. 처음이면 소셜 쪽에서 **인증된** 이메일만 쓴다(구글 `email_verified`). 이메일이 없거나 인증되지 않았으면 실패(`SOCIAL_EMAIL_UNAVAILABLE`, 로그에만 남기고 `?error=social`로 이동).
+  3. 같은 이메일의 회원이 있으면 그 회원에 연결한다. 자체 가입 이메일은 가입 전에 인증했으므로 같은 사람으로 본다. ([ADR 0003](adr/0003-email-verification.md))
+  4. 없으면 비밀번호 없는 회원으로 가입시킨다. 닉네임은 임시로 `독자` + 숫자 6자리이고, 프로필에서 바꾼다.
+- 소셜로만 가입한 회원은 비밀번호가 없어 `POST /auth/login`으로 로그인할 수 없다(`401 INVALID_CREDENTIALS`, 없는 회원과 같은 응답). 비밀번호 설정은 프로필 정리 단계에서 추가한다.
+- 동의 화면에서 취소해도 `?error=social`로 돌아온다.
 
 ### 3-2. 회원
 
@@ -754,7 +772,8 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
 
 | 단계 | API |
 |---|---|
-| 소셜 로그인 | 구글·카카오 로그인 (`GET /auth/oauth/{provider}`, 콜백). 소셜 쪽에서 인증된 이메일이면 같은 이메일의 기존 계정과 연결, 카카오에서 이메일을 받지 못하면 이메일 인증 흐름으로 입력받음 |
+| 소셜 로그인 | 카카오 로그인 (`GET /auth/oauth/kakao`). 카카오에서 인증된 이메일을 받지 못하면 이메일 인증 흐름으로 입력받음 |
+| 소셜 로그인 | 비밀번호 변경·설정(소셜로만 가입한 회원), 회원 탈퇴(연결된 소셜 계정 정리), 연결된 계정 목록 |
 | 캐시·성능 | 도서 시세 (`GET /books/{id}/price-stats`): 최근 거래가 평균, 정가 대비 비율 |
 | 캐시·성능 | 인기 매물·인기 도서 (`GET /rankings/listings`, `GET /rankings/books`): Redis Sorted Set |
 | 커뮤니티 | 독후감 공감 (`POST`/`DELETE /reviews/{id}/likes`) |
@@ -782,3 +801,4 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
 | 2026-11-25 | CORS 프리플라이트 캐시(1시간), 재발급 동시 요청 금지 규칙 추가 |
 | 2026-11-27 | 도서 검색·등록·상세 구현 반영: 검색 페이지 1~50, ISBN-13 없는 검색 결과 제외, 외부 API에 없는 ISBN 등록은 `404 BOOK_NOT_FOUND`, 도서 상세 `stats`는 매물·독후감 구현 때 추가 |
 | 2026-12-13 | 독후감 둘러보기(`GET /reviews/books`)와 페이지 번호 목록 응답 추가 |
+| 2026-12-25 | 소셜 로그인(구글) 구현 반영: `GET /auth/oauth/{provider}`, 콜백 후 Refresh 쿠키와 프런트 이동, 같은 이메일 계정 연결 규칙, 소셜 전용 회원의 비밀번호 로그인 불가 |
