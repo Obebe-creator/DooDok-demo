@@ -5,7 +5,7 @@ import java.util.Optional;
 
 /**
  * 외부 도서 검색. 구현을 바꿔 끼울 수 있도록 인터페이스로 둔다.
- * 실제 호출은 {@link NlkBookSearchClient}(키가 없으면 {@link KakaoBookSearchClient}), 테스트는 가짜 구현을 쓴다.
+ * 실제 호출은 {@link CombinedBookSearchClient}(키가 하나뿐이면 그 구현), 테스트는 가짜 구현을 쓴다.
  * 외부 API 오류는 BookErrorCode.BOOK_SEARCH_UNAVAILABLE로 던진다.
  */
 public interface BookSearchClient {

@@ -18,7 +18,7 @@ import org.springframework.web.client.RestClient;
 
 /**
  * 국립중앙도서관 응답 → ExternalBook 변환과 오류 처리. 실제 API는 부르지 않는다.
- * 응답 모양은 공식 필드 목록 기준이다. 인증키를 받으면 실제 응답과 맞는지 확인한다.
+ * 응답 모양은 2026-12-25 실제 응답으로 확인했다.
  */
 class NlkBookSearchClientTest {
 
@@ -65,7 +65,7 @@ class NlkBookSearchClientTest {
         BookSearchClient.Page page = client.search("데미안", 2);
 
         assertThat(page.items()).containsExactly(
-                new ExternalBook("9788937460449", "데미안", "헤르만 헤세 지음 ; 전영애 옮김", "민음사",
+                new ExternalBook("9788937460449", "데미안", "헤르만 헤세, 전영애", "민음사",
                         LocalDate.of(2000, 12, 20), 9000, "https://image/demian.jpg", "싱클레어의 성장 이야기", "853"),
                 new ExternalBook("9791100000001", "값이 빈 책", null, null, null, null, null, null, null));
         assertThat(page.hasNext()).isTrue(); // 2쪽 × 10건 < 23건
@@ -101,6 +101,14 @@ class NlkBookSearchClientTest {
 
         server.verify();
         assertThat(NlkBookSearchClient.toIsbn13("899100104X")).isEqualTo("9788991001046");
+    }
+
+    @Test
+    void cleanAuthorDropsRoleLabels() {
+        assertThat(NlkBookSearchClient.cleanAuthor("지은이: 한강")).isEqualTo("한강");
+        assertThat(NlkBookSearchClient.cleanAuthor("저자 : 헤르만 헤세;역자 : 지선유;")).isEqualTo("헤르만 헤세, 지선유");
+        assertThat(NlkBookSearchClient.cleanAuthor("헤르만 헤세 원작 ;조경희 엮음 ;제딧 그림")).isEqualTo("헤르만 헤세, 조경희, 제딧");
+        assertThat(NlkBookSearchClient.cleanAuthor(" ; ")).isNull();
     }
 
     @Test
