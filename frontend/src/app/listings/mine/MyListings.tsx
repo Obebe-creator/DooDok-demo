@@ -1,14 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { RequireAuth } from "@/components/auth";
-import { ListingCard } from "@/components/listing/ListingCard";
-import { Button, buttonClass, Container, ErrorNotice } from "@/components/ui";
-import { listingApi, type ListingPage } from "@/lib/api";
-import { statusLabels } from "../[id]/tradeInfo";
-
-type Load = { status: "loading" } | { status: "ready"; page: ListingPage } | { status: "error"; error: unknown };
+import { ListingSummaryCard } from "@/components/listing/ListingSummaryCard";
+import { listingStatusLabels } from "@/components/listing/status";
+import { Button, buttonClass, Container, ErrorNotice, LoadMore } from "@/components/ui";
+import { listingApi } from "@/lib/api";
+import { useCursorList } from "@/lib/useCursorList";
 
 const containerClass = "grid gap-6 py-10 md:py-12";
 
@@ -33,34 +31,7 @@ export function MyListings() {
 }
 
 function MyListingList() {
-  const [load, setLoad] = useState<Load>({ status: "loading" });
-  const [attempt, setAttempt] = useState(0);
-  const [more, setMore] = useState<{ pending: boolean; error: unknown }>({ pending: false, error: null });
-
-  useEffect(() => {
-    let current = true;
-    setLoad({ status: "loading" });
-    listingApi.listMine().then(
-      (page) => current && setLoad({ status: "ready", page }),
-      (error) => current && setLoad({ status: "error", error }),
-    );
-    return () => {
-      current = false;
-    };
-  }, [attempt]);
-
-  async function loadMore(page: ListingPage) {
-    setMore({ pending: true, error: null });
-    try {
-      const next = await listingApi.listMine(page.nextCursor!);
-      setLoad((previous) =>
-        previous.status === "ready" && previous.page === page ? { status: "ready", page: { ...next, items: [...page.items, ...next.items] } } : previous,
-      );
-      setMore({ pending: false, error: null });
-    } catch (error) {
-      setMore({ pending: false, error });
-    }
-  }
+  const { load, more, loadMore, reload } = useCursorList(listingApi.listMine);
 
   return (
     <Container className={containerClass}>
@@ -69,7 +40,7 @@ function MyListingList() {
       {load.status === "error" && (
         <div className="grid justify-items-center gap-3">
           <ErrorNotice error={load.error} />
-          <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>다시 불러오기</Button>
+          <Button variant="outline" onClick={reload}>다시 불러오기</Button>
         </div>
       )}
       {load.status === "ready" && (load.page.items.length === 0 ? (
@@ -84,26 +55,11 @@ function MyListingList() {
           <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
             {load.page.items.map((item) => (
               <li key={item.id}>
-                <Link href={`/listings/${item.id}`} className="block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-strong">
-                  <ListingCard
-                    title={item.title}
-                    book={{ title: item.book.title, author: item.book.author, coverImageUrl: item.thumbnailUrl, listPrice: null }}
-                    grade={item.conditionGrade}
-                    meta={statusLabels[item.status]}
-                    price={item.price}
-                  />
-                </Link>
+                <ListingSummaryCard item={item} meta={listingStatusLabels[item.status]} />
               </li>
             ))}
           </ul>
-          {load.page.hasNext && (
-            <div className="grid justify-items-center gap-2">
-              <Button variant="outline" disabled={more.pending} onClick={() => void loadMore(load.page)}>
-                {more.pending ? "불러오는 중…" : "더 보기"}
-              </Button>
-              <ErrorNotice error={more.error} />
-            </div>
-          )}
+          {load.page.hasNext && <LoadMore more={more} onLoadMore={() => void loadMore()} />}
         </>
       ))}
     </Container>

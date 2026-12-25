@@ -2,16 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { SearchIcon } from "@/components/icons";
-import { ListingCard } from "@/components/listing/ListingCard";
+import { ListingSummaryCard } from "@/components/listing/ListingSummaryCard";
 import { won } from "@/components/listing/price";
-import { Button, CONDITION_GRADES, conditionGrades, Container, ErrorNotice, Eyebrow, inputClass } from "@/components/ui";
-import { bookApi, listingApi, type ListingPage, type ListingSummary } from "@/lib/api";
+import { Button, CONDITION_GRADES, conditionGrades, Container, ErrorNotice, Eyebrow, inputClass, LoadMore } from "@/components/ui";
+import { bookApi, listingApi, type ListingSummary } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { useCursorList } from "@/lib/useCursorList";
 import { readFilters, sorts, toParams, tradeFilters, type Filters } from "./filters";
-
-type Load = { status: "loading" } | { status: "ready"; page: ListingPage } | { status: "error"; error: unknown };
 
 /** 필터·정렬 칩. 독후감 둘러보기도 쓴다. */
 export const chipClass =
@@ -25,9 +24,11 @@ export function Browse() {
   const filters = readFilters(searchParams);
   const key = toParams(filters).toString();
   const inputId = useId();
-  const moreRequestId = useRef(0);
-  const [load, setLoad] = useState<Load>({ status: "loading" });
-  const [more, setMore] = useState<{ pending: boolean; error: unknown }>({ pending: false, error: null });
+  const { load, more, loadMore } = useCursorList((cursor) => {
+    const params = new URLSearchParams(key);
+    if (cursor) params.set("cursor", cursor);
+    return listingApi.search(params);
+  }, key);
   const [bookTitle, setBookTitle] = useState<{ id: number; title: string } | null>(null);
 
   useEffect(() => {
@@ -41,19 +42,6 @@ export function Browse() {
     };
   }, [filters.bookId]);
 
-  useEffect(() => {
-    let current = true;
-    setLoad({ status: "loading" });
-    setMore({ pending: false, error: null });
-    listingApi.search(new URLSearchParams(key)).then(
-      (page) => current && setLoad({ status: "ready", page }),
-      (error) => current && setLoad({ status: "error", error }),
-    );
-    return () => {
-      current = false;
-      moreRequestId.current += 1;
-    };
-  }, [key]);
 
   function apply(next: Partial<Filters>, mode: "push" | "replace" = "replace") {
     const query = toParams({ ...filters, ...next }).toString();
@@ -64,26 +52,6 @@ export function Browse() {
     event.preventDefault();
     // 새 검색어는 책 한 권에 묶지 않는다.
     apply({ query: String(new FormData(event.currentTarget).get("query")).trim(), bookId: null }, "push");
-  }
-
-  async function loadMore(page: ListingPage) {
-    const requestId = ++moreRequestId.current;
-    setMore({ pending: true, error: null });
-    try {
-      const params = new URLSearchParams(key);
-      params.set("cursor", page.nextCursor!);
-      const next = await listingApi.search(params);
-      if (requestId !== moreRequestId.current) return;
-      setLoad((previous) =>
-        previous.status === "ready" && previous.page === page
-          ? { status: "ready", page: { ...next, items: [...page.items, ...next.items] } }
-          : previous,
-      );
-      setMore({ pending: false, error: null });
-    } catch (error) {
-      if (requestId !== moreRequestId.current) return;
-      setMore({ pending: false, error });
-    }
   }
 
   return (
@@ -180,26 +148,11 @@ export function Browse() {
           <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
             {load.page.items.map((item) => (
               <li key={item.id}>
-                <Link href={`/listings/${item.id}`} className="block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-strong">
-                  <ListingCard
-                    title={item.title}
-                    book={{ title: item.book.title, author: item.book.author, coverImageUrl: item.thumbnailUrl, listPrice: null }}
-                    grade={item.conditionGrade}
-                    meta={tradeMeta(item)}
-                    price={item.price}
-                  />
-                </Link>
+                <ListingSummaryCard item={item} meta={tradeMeta(item)} />
               </li>
             ))}
           </ul>
-          {load.page.hasNext && (
-            <div className="grid justify-items-center gap-2">
-              <Button variant="outline" disabled={more.pending} onClick={() => void loadMore(load.page)}>
-                {more.pending ? "불러오는 중…" : "더 보기"}
-              </Button>
-              <ErrorNotice error={more.error} />
-            </div>
-          )}
+          {load.page.hasNext && <LoadMore more={more} onLoadMore={() => void loadMore()} />}
         </>
       ))}
     </Container>

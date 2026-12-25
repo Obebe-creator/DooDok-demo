@@ -6,4 +6,5 @@ export { Container } from "./Container";
 export { ErrorNotice } from "./ErrorNotice";
 export { Eyebrow } from "./Eyebrow";
 export { inputClass } from "./inputClass";
+export { LoadMore } from "./LoadMore";
 export { TextField } from "./TextField";
