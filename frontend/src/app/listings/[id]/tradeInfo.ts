@@ -10,10 +10,3 @@ export function tradeLines({ tradeMethod, tradePlace, shippingFee }: Trade): { l
   if (tradeMethod !== "DIRECT") lines.push({ label: "택배", value: shippingFee ? `배송비 ${won(shippingFee)}` : "배송비 포함" });
   return lines;
 }
-
-export const statusLabels: Record<ListingDetailResponse["status"], string> = {
-  ON_SALE: "판매 중",
-  RESERVED: "예약 중",
-  SOLD: "판매 완료",
-  HIDDEN: "숨김",
-};

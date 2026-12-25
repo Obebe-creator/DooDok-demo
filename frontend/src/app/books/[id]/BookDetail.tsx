@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Cover } from "@/components/listing/Cover";
 import { won } from "@/components/listing/price";
 import { Stars } from "@/components/review/Stars";
-import { Button, buttonClass, Container, ErrorNotice } from "@/components/ui";
+import { Button, buttonClass, Container, ErrorNotice, LoadMore } from "@/components/ui";
 import { ApiError, bookApi, reviewApi, type BookResponse, type BookStats, type Review, type ReviewPage } from "@/lib/api";
 import { dateLabel } from "../../reviews/reviewValues";
 import { AddToShelf } from "./AddToShelf";
@@ -108,14 +108,7 @@ export function BookDetail({ id }: { id: number }) {
             ))}
           </ul>
         )}
-        {reviews.hasNext && (
-          <div className="grid justify-items-center gap-2">
-            <Button variant="outline" disabled={more.pending} onClick={() => void loadMore()}>
-              {more.pending ? "불러오는 중…" : "더 보기"}
-            </Button>
-            <ErrorNotice error={more.error} />
-          </div>
-        )}
+        {reviews.hasNext && <LoadMore more={more} onLoadMore={() => void loadMore()} />}
       </section>
     </Container>
   );

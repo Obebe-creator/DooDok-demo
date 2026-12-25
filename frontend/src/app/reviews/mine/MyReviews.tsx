@@ -1,16 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { RequireAuth } from "@/components/auth";
 import { Cover } from "@/components/listing/Cover";
 import { Stars } from "@/components/review/Stars";
-import { Badge, Button, Container, ErrorNotice } from "@/components/ui";
-import { reviewApi, type Review, type ReviewPage } from "@/lib/api";
+import { Badge, Button, Container, ErrorNotice, LoadMore } from "@/components/ui";
+import { reviewApi, type Review } from "@/lib/api";
+import { useCursorList } from "@/lib/useCursorList";
 import { ReviewsHeader } from "../ReviewsHeader";
 import { reviewDateLabel } from "../reviewValues";
-
-type Load = { status: "loading" } | { status: "ready"; page: ReviewPage } | { status: "error"; error: unknown };
 
 const containerClass = "grid max-w-[1120px] gap-7 py-10 md:py-12";
 
@@ -24,34 +22,7 @@ export function MyReviews() {
 }
 
 function MyReviewList() {
-  const [load, setLoad] = useState<Load>({ status: "loading" });
-  const [attempt, setAttempt] = useState(0);
-  const [more, setMore] = useState<{ pending: boolean; error: unknown }>({ pending: false, error: null });
-
-  useEffect(() => {
-    let current = true;
-    setLoad({ status: "loading" });
-    reviewApi.listMine().then(
-      (page) => current && setLoad({ status: "ready", page }),
-      (error) => current && setLoad({ status: "error", error }),
-    );
-    return () => {
-      current = false;
-    };
-  }, [attempt]);
-
-  async function loadMore(page: ReviewPage) {
-    setMore({ pending: true, error: null });
-    try {
-      const next = await reviewApi.listMine(page.nextCursor!);
-      setLoad((previous) =>
-        previous.status === "ready" && previous.page === page ? { status: "ready", page: { ...next, items: [...page.items, ...next.items] } } : previous,
-      );
-      setMore({ pending: false, error: null });
-    } catch (error) {
-      setMore({ pending: false, error });
-    }
-  }
+  const { load, more, loadMore, reload } = useCursorList(reviewApi.listMine);
 
   return (
     <Container className={containerClass}>
@@ -60,7 +31,7 @@ function MyReviewList() {
       {load.status === "error" && (
         <div className="grid justify-items-center gap-3">
           <ErrorNotice error={load.error} />
-          <Button variant="outline" onClick={() => setAttempt((n) => n + 1)}>다시 불러오기</Button>
+          <Button variant="outline" onClick={reload}>다시 불러오기</Button>
         </div>
       )}
       {load.status === "ready" && (load.page.items.length === 0 ? (
@@ -79,14 +50,7 @@ function MyReviewList() {
               </li>
             ))}
           </ul>
-          {load.page.hasNext && (
-            <div className="grid justify-items-center gap-2">
-              <Button variant="outline" disabled={more.pending} onClick={() => void loadMore(load.page)}>
-                {more.pending ? "불러오는 중…" : "더 보기"}
-              </Button>
-              <ErrorNotice error={more.error} />
-            </div>
-          )}
+          {load.page.hasNext && <LoadMore more={more} onLoadMore={() => void loadMore()} />}
         </>
       ))}
     </Container>

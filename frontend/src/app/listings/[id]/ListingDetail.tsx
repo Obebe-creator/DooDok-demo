@@ -9,7 +9,8 @@ import { Badge, Button, buttonClass, ConditionBadge, ConfirmDialog, Container, E
 import { ApiError, listingApi } from "@/lib/api";
 import type { ListingDetailResponse } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/AuthProvider";
-import { statusLabels, tradeLines } from "./tradeInfo";
+import { listingStatusLabels } from "@/components/listing/status";
+import { tradeLines } from "./tradeInfo";
 
 type Load = { status: "loading" } | { status: "ready"; listing: ListingDetailResponse } | { status: "error"; error: unknown };
 
@@ -98,7 +99,7 @@ export function ListingDetail({ id }: { id: number }) {
     setConfirmDelete(false);
     void run(async () => {
       await listingApi.remove(listing.id);
-      router.replace("/");
+      router.replace("/listings/mine");
     });
   };
 
@@ -117,7 +118,7 @@ export function ListingDetail({ id }: { id: number }) {
       <div className="grid content-start gap-6">
         <div className="grid gap-3">
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-            {listing.status !== "ON_SALE" && <Badge tone="brand">{statusLabels[listing.status]}</Badge>}
+            {listing.status !== "ON_SALE" && <Badge tone="brand">{listingStatusLabels[listing.status]}</Badge>}
             <ConditionBadge grade={listing.conditionGrade} />
             {new Date(listing.createdAt).toLocaleDateString("ko-KR")}
           </p>

@@ -2,33 +2,25 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PlusIcon } from "@/components/icons";
-import { Button, Container, ErrorNotice } from "@/components/ui";
-import { bookshelfApi, type BookshelfCounts, type BookshelfItem, type BookshelfStatus } from "@/lib/api";
+import { Button, Container, ErrorNotice, LoadMore } from "@/components/ui";
+import { bookshelfApi, type BookshelfCounts, type BookshelfStatus } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { useCursorList } from "@/lib/useCursorList";
 import { AddBookDialog } from "./AddBookDialog";
 import { BookshelfCard } from "./BookshelfCard";
 import { shelves } from "./shelves";
 
-type Shelf = { items: BookshelfItem[]; nextCursor: string | null; hasNext: boolean };
-type Load = { status: "loading" } | { status: "ready"; shelf: Shelf } | { status: "error"; error: unknown };
-
 /** 내 서재: 칸(읽고 싶은 책·읽은 책) 탭, 칸별 목록, 책 담기 팝업 */
 export function Library() {
   const [tab, setTab] = useState<BookshelfStatus>("WANT_TO_READ");
-  const [load, setLoad] = useState<Load>({ status: "loading" });
   const [counts, setCounts] = useState<BookshelfCounts | null>(null);
   const [version, setVersion] = useState(0);
-  const [more, setMore] = useState<{ pending: boolean; error: unknown }>({ pending: false, error: null });
   const [adding, setAdding] = useState(false);
+  // 탭을 바꾸거나 책을 담으면(version) 목록과 권수를 함께 다시 부른다.
+  const { load, more, loadMore } = useCursorList((cursor) => bookshelfApi.list(tab, cursor), `${tab}:${version}`);
 
   useEffect(() => {
     let current = true;
-    setLoad({ status: "loading" });
-    setMore({ pending: false, error: null });
-    bookshelfApi.list(tab).then(
-      (page) => current && setLoad({ status: "ready", shelf: page }),
-      (error) => current && setLoad({ status: "error", error }),
-    );
     // 권수는 실패해도 목록은 보여 준다.
     bookshelfApi.counts().then((next) => current && setCounts(next), () => {});
     return () => {
@@ -37,22 +29,6 @@ export function Library() {
   }, [tab, version]);
 
   const reload = useCallback(() => setVersion((n) => n + 1), []);
-
-  async function loadMore(shelf: Shelf) {
-    setMore({ pending: true, error: null });
-    try {
-      const page = await bookshelfApi.list(tab, shelf.nextCursor);
-      // 기다리는 사이 탭을 바꿨거나 다시 불러왔으면 이 결과는 버린다.
-      setLoad((previous) =>
-        previous.status === "ready" && previous.shelf === shelf
-          ? { status: "ready", shelf: { ...page, items: [...shelf.items, ...page.items] } }
-          : previous,
-      );
-      setMore({ pending: false, error: null });
-    } catch (error) {
-      setMore({ pending: false, error });
-    }
-  }
 
   return (
     <Container className="grid gap-6 py-10 md:py-12">
@@ -99,7 +75,7 @@ export function Library() {
             <Button variant="outline" onClick={reload}>다시 불러오기</Button>
           </div>
         )}
-        {load.status === "ready" && load.shelf.items.length === 0 && (
+        {load.status === "ready" && load.page.items.length === 0 && (
           <div className="grid justify-items-start gap-3 py-10">
             <p className="text-lg font-bold">{tab === "WANT_TO_READ" ? "아직 읽고 싶은 책이 없어요" : "아직 읽은 책이 없어요"}</p>
             <p className="text-[15px] text-muted">
@@ -108,21 +84,16 @@ export function Library() {
             <Button onClick={() => setAdding(true)}>책 담기</Button>
           </div>
         )}
-        {load.status === "ready" && load.shelf.items.length > 0 && (
+        {load.status === "ready" && load.page.items.length > 0 && (
           <>
             <ul className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-              {load.shelf.items.map((item) => (
+              {load.page.items.map((item) => (
                 <li key={item.id}>
                   <BookshelfCard item={item} />
                 </li>
               ))}
             </ul>
-            <ErrorNotice error={more.error} />
-            {load.shelf.hasNext && (
-              <Button variant="outline" className="justify-self-center" disabled={more.pending} onClick={() => void loadMore(load.shelf)}>
-                {more.pending ? "불러오는 중…" : "더 보기"}
-              </Button>
-            )}
+            {load.page.hasNext && <LoadMore more={more} onLoadMore={() => void loadMore()} />}
           </>
         )}
       </section>
