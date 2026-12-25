@@ -31,12 +31,7 @@ public class BookshelfService {
             int size) {
         List<BookshelfItem> items = bookshelfItemRepository.findPage(userId, status, parseCursor(cursorValue),
                 Limit.of(size + 1));
-        Map<Long, BookListingStats> stats = statsByBook(items);
-        List<BookshelfItemResponse> responses = items.stream()
-                .map(item -> BookshelfItemResponse.of(item, stats.getOrDefault(item.getBook().getId(),
-                        BookListingStats.none(item.getBook().getId()))))
-                .toList();
-        return CursorResponse.fromFetched(responses, size, last -> String.valueOf(last.id()));
+        return CursorResponse.fromFetched(toResponses(userId, items), size, last -> String.valueOf(last.id()));
     }
 
     public BookshelfCountsResponse counts(Long userId) {
@@ -57,14 +52,14 @@ public class BookshelfService {
         } catch (DataIntegrityViolationException e) {
             throw new BusinessException(BookshelfErrorCode.BOOKSHELF_ITEM_EXISTS);
         }
-        return withStats(item);
+        return toResponse(userId, item);
     }
 
     @Transactional
     public BookshelfItemResponse update(Long userId, Long itemId, BookshelfUpdateRequest request) {
         BookshelfItem item = findMine(userId, itemId);
         item.move(request.status());
-        return withStats(item);
+        return toResponse(userId, item);
     }
 
     @Transactional
@@ -78,18 +73,25 @@ public class BookshelfService {
                 .orElseThrow(() -> new BusinessException(BookshelfErrorCode.BOOKSHELF_ITEM_NOT_FOUND));
     }
 
-    private BookshelfItemResponse withStats(BookshelfItem item) {
-        Long bookId = item.getBook().getId();
-        return BookshelfItemResponse.of(item, statsByBook(List.of(item)).getOrDefault(bookId,
-                BookListingStats.none(bookId)));
+    private BookshelfItemResponse toResponse(Long userId, BookshelfItem item) {
+        return toResponses(userId, List.of(item)).get(0);
     }
 
-    private Map<Long, BookListingStats> statsByBook(List<BookshelfItem> items) {
+    /** 매물 통계와 내 최신 독후감을 책 id로 한 번에 모아 붙인다. */
+    private List<BookshelfItemResponse> toResponses(Long userId, List<BookshelfItem> items) {
         if (items.isEmpty()) {
-            return Map.of();
+            return List.of();
         }
-        return bookshelfItemRepository.listingStats(items.stream().map(item -> item.getBook().getId()).toList())
-                .stream().collect(Collectors.toMap(BookListingStats::bookId, Function.identity()));
+        List<Long> bookIds = items.stream().map(item -> item.getBook().getId()).toList();
+        Map<Long, BookListingStats> stats = bookshelfItemRepository.listingStats(bookIds).stream()
+                .collect(Collectors.toMap(BookListingStats::bookId, Function.identity()));
+        Map<Long, Long> reviews = bookshelfItemRepository.myLatestReviews(userId, bookIds).stream()
+                .collect(Collectors.toMap(BookReviewLink::bookId, BookReviewLink::reviewId));
+        return items.stream().map(item -> {
+            Long bookId = item.getBook().getId();
+            return BookshelfItemResponse.of(item, stats.getOrDefault(bookId, BookListingStats.none(bookId)),
+                    reviews.get(bookId));
+        }).toList();
     }
 
     private static long parseCursor(String value) {

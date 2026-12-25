@@ -40,6 +40,14 @@ public interface BookshelfItemRepository extends JpaRepository<BookshelfItem, Lo
             group by l.book.id""")
     List<BookListingStats> listingStats(@Param("bookIds") Collection<Long> bookIds);
 
+    /** 책마다 내가 쓴 최신 독후감(삭제 제외). 독후감이 없는 책은 결과에 없다. */
+    @Query("""
+            select new com.doodok.domain.bookshelf.BookReviewLink(r.book.id, max(r.id))
+            from Review r
+            where r.user.id = :userId and r.book.id in :bookIds and r.deletedAt is null
+            group by r.book.id""")
+    List<BookReviewLink> myLatestReviews(@Param("userId") Long userId, @Param("bookIds") Collection<Long> bookIds);
+
     /**
      * 독후감을 쓴 책을 읽은 책으로 둔다. 없으면 담고, 읽고 싶은 책이면 옮긴다.
      * 한 문장(upsert)이라 같은 책 독후감을 동시에 써도 유니크 제약에 걸리지 않는다.

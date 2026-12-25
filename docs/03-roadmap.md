@@ -16,8 +16,8 @@
 - [x] 가입 전 이메일 인증 (Redis, Mailpit, IP·이메일별 요청 제한)
 - [x] 로그인 (JWT Access Token + Refresh Token 쿠키, 로그인 시도 제한)
 - [ ] 소셜 로그인 (구글·카카오, `password_hash` nullable 마이그레이션, 계정 연결)
-- [x] 외부 도서 API 연동, ISBN 기준 Book 저장 (국립중앙도서관, 인증키 전까지 카카오. [ADR 0005](adr/0005-book-data-source.md))
-- [ ] 국립중앙도서관 인증키 발급 → 실제 응답 확인 → 카카오 도서 클라이언트 제거
+- [x] 외부 도서 API 연동, ISBN 기준 Book 저장 ([ADR 0005](adr/0005-book-data-source.md))
+- [x] 국립중앙도서관 인증키 발급 → 실제 응답 확인 → 검색은 카카오, 등록 정보는 국립중앙도서관과 카카오를 합침 (카카오는 유지)
 - [x] 매물 CRUD + 검색 (JPQL 동적 쿼리, 조건이 늘면 QueryDSL), 거래 방법 선택
 - [x] 독후감 CRUD
 - [x] 내 서재 (읽고 싶은 책 / 읽은 책). 입고 알림은 알림 기능에서

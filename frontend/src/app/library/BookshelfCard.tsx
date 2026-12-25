@@ -4,7 +4,9 @@ import { won } from "@/components/listing/price";
 import { buttonClass } from "@/components/ui";
 import type { BookshelfItem } from "@/lib/api";
 
-/** 서재 책 한 권. 읽고 싶은 책은 매물 정보, 읽은 책은 판매하기를 보여 준다. */
+const readLinkClass = buttonClass({ variant: "ghost", size: "sm", className: "px-0 font-bold text-accent-strong hover:bg-transparent hover:text-brand" });
+
+/** 서재 책 한 권. 읽고 싶은 책은 매물 정보, 읽은 책은 내 독후감(쓴 경우)과 판매하기를 보여 준다. */
 export function BookshelfCard({ item }: { item: BookshelfItem }) {
   const { book } = item;
 
@@ -35,9 +37,12 @@ export function BookshelfCard({ item }: { item: BookshelfItem }) {
         ))}
 
       {item.status === "READ" && (
-        <Link href="/listings/new" className={buttonClass({ variant: "ghost", size: "sm", className: "justify-self-start px-0 font-bold text-accent-strong hover:bg-transparent hover:text-brand" })}>
-          판매하기
-        </Link>
+        <div className="flex flex-wrap gap-4">
+          {item.myReviewId !== null && (
+            <Link href={`/reviews/${item.myReviewId}`} className={readLinkClass}>내 독후감</Link>
+          )}
+          <Link href="/listings/new" className={readLinkClass}>판매하기</Link>
+        </div>
       )}
     </article>
   );
