@@ -101,6 +101,7 @@
 | 도서 | GET | `/books/search` | 외부 도서 검색 | O |
 | | POST | `/books` | ISBN으로 도서 등록(없으면 생성) | O |
 | | GET | `/books/{bookId}` | 도서 상세 | - |
+| | GET | `/books/{bookId}/stats` | 책 상세 숫자 (독후감·매물) | - |
 | | GET | `/books/{bookId}/reviews` | 이 책의 공개 독후감 | - |
 | 독후감 | POST | `/reviews` | 독후감 작성 | O |
 | | GET | `/reviews/{reviewId}` | 독후감 상세 | △ |
@@ -291,6 +292,13 @@
 }
 ```
 - 지금은 `POST /books` 응답과 같은 필드만 준다. `stats`는 매물·독후감 기능을 만들 때 추가한다.
+- 에러: `404 BOOK_NOT_FOUND`
+
+#### GET `/books/{bookId}/stats` 책 상세 숫자
+```json
+{ "reviewCount": 12, "averageRating": 4.6, "onSaleCount": 7, "lowestPrice": 6000 }
+```
+- 공개(삭제 제외) 독후감 수와 평균 별점(소수 첫째 자리), 판매 중(삭제·숨김 제외) 매물 수와 최저가. 없으면 `averageRating`·`lowestPrice`는 `null`
 - 에러: `404 BOOK_NOT_FOUND`
 
 #### GET `/books/{bookId}/reviews` 이 책의 공개 독후감

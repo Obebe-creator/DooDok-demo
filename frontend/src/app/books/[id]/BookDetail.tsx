@@ -6,12 +6,13 @@ import { Cover } from "@/components/listing/Cover";
 import { won } from "@/components/listing/price";
 import { Stars } from "@/components/review/Stars";
 import { Button, buttonClass, Container, ErrorNotice } from "@/components/ui";
-import { ApiError, bookApi, reviewApi, type BookResponse, type Review, type ReviewPage } from "@/lib/api";
+import { ApiError, bookApi, reviewApi, type BookResponse, type BookStats, type Review, type ReviewPage } from "@/lib/api";
 import { dateLabel } from "../../reviews/reviewValues";
+import { AddToShelf } from "./AddToShelf";
 
-type Load = { status: "loading" } | { status: "ready"; book: BookResponse; reviews: ReviewPage } | { status: "error"; error: unknown };
+type Load = { status: "loading" } | { status: "ready"; book: BookResponse; stats: BookStats | null; reviews: ReviewPage } | { status: "error"; error: unknown };
 
-/** 책 상세: 책 정보와 이 책의 공개 독후감(최신순, 더 보기) */
+/** 책 상세: 책 정보·통계(별점, 매물), 서재에 담기, 이 책의 공개 독후감(최신순, 더 보기) */
 export function BookDetail({ id }: { id: number }) {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -20,8 +21,9 @@ export function BookDetail({ id }: { id: number }) {
   useEffect(() => {
     let current = true;
     setLoad({ status: "loading" });
-    Promise.all([bookApi.get(id), reviewApi.listByBook(id)]).then(
-      ([book, reviews]) => current && setLoad({ status: "ready", book, reviews }),
+    // 통계는 보조 정보라 실패해도 책 정보·독후감은 보여 준다.
+    Promise.all([bookApi.get(id), bookApi.stats(id).catch(() => null), reviewApi.listByBook(id)]).then(
+      ([book, stats, reviews]) => current && setLoad({ status: "ready", book, stats, reviews }),
       (error) => current && setLoad({ status: "error", error }),
     );
     return () => {
@@ -43,7 +45,7 @@ export function BookDetail({ id }: { id: number }) {
     );
   }
 
-  const { book, reviews } = load;
+  const { book, stats, reviews } = load;
 
   async function loadMore() {
     setMore({ pending: true, error: null });
@@ -69,14 +71,32 @@ export function BookDetail({ id }: { id: number }) {
           <p className="text-[15px] text-muted">
             {[book.author, book.publisher, book.listPrice != null && `정가 ${won(book.listPrice)}`].filter(Boolean).join(" · ")}
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Link href={`/listings?bookId=${book.id}&sort=price_asc`} className={buttonClass({ size: "lg" })}>이 책 매물 보기</Link>
+          {stats?.averageRating != null && (
+            <p className="flex items-center gap-2 text-[15px]">
+              <Stars rating={stats.averageRating} className="tracking-[2px]" />
+              <b aria-hidden="true">{stats.averageRating.toFixed(1)}</b>
+              <span className="text-muted">· 공개 독후감 {stats.reviewCount}편</span>
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {stats === null ? (
+              <Link href={`/listings?bookId=${book.id}&sort=price_asc`} className={buttonClass({ size: "lg" })}>매물 보기</Link>
+            ) : stats.onSaleCount > 0 ? (
+              <Link href={`/listings?bookId=${book.id}&sort=price_asc`} className={buttonClass({ size: "lg" })}>
+                매물 {stats.onSaleCount}개{stats.lowestPrice !== null && ` · 최저 ${won(stats.lowestPrice)}`}
+              </Link>
+            ) : (
+              <span className="flex h-11 items-center px-1 text-sm text-muted">아직 판매 중인 매물이 없어요</span>
+            )}
+            <AddToShelf bookId={book.id} />
           </div>
         </div>
       </section>
 
       <section aria-labelledby="book-reviews" className="grid gap-3.5">
-        <h2 id="book-reviews" className="text-xl font-bold">독후감</h2>
+        <h2 id="book-reviews" className="text-xl font-bold">
+          독후감 {stats !== null && stats.reviewCount > 0 && <span className="text-[15px] font-normal text-muted">{stats.reviewCount}</span>}
+        </h2>
         {reviews.items.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-line px-6 py-12 text-center text-sm text-muted">아직 공개된 독후감이 없어요.</p>
         ) : (
