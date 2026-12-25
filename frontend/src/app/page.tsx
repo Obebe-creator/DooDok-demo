@@ -2,10 +2,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRightIcon, SearchIcon } from "@/components/icons";
 import { Cover } from "@/components/listing/Cover";
-import { ListingCard } from "@/components/listing/ListingCard";
 import { buttonClass, Container, Eyebrow } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { marginNotes, nearby, readingNote, shelf } from "./landingSamples";
+import { readingNote, shelf } from "./landingSamples";
+import { RecentListings } from "./RecentListings";
+import { RecentReviews } from "./RecentReviews";
 
 function MoreLink({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -67,21 +68,9 @@ export default function Home() {
           <div className="grid gap-3">
             <Eyebrow>Nearby Shelves</Eyebrow>
             <h2 className="text-3xl font-light">지금, 이웃의 책장에서</h2>
-            <p className="text-sm text-muted">{nearby.summary}</p>
+            <p className="text-sm text-muted">방금 올라온 판매 중인 책이에요.</p>
           </div>
-          <ul className="grid grid-cols-2 gap-x-5 gap-y-8 lg:grid-cols-4">
-            {nearby.listings.map((item) => (
-              <li key={item.title}>
-                <ListingCard
-                  title={item.title}
-                  book={{ title: item.title, author: item.author, color: item.color, listPrice: item.listPrice }}
-                  grade={item.grade}
-                  meta={item.place}
-                  price={item.price}
-                />
-              </li>
-            ))}
-          </ul>
+          <RecentListings />
           <MoreLink href="/listings">매물 전체 보기</MoreLink>
         </Container>
       </section>
@@ -126,30 +115,8 @@ export default function Home() {
             <Eyebrow tone="cream">Margin Notes</Eyebrow>
             <h2 className="text-3xl font-light">책장 너머의 한 문장</h2>
           </div>
-          <div className="grid items-start gap-10 md:grid-cols-[1fr_22rem]">
-            <figure className="grid gap-6">
-              <blockquote className="text-2xl font-light leading-relaxed md:text-3xl">
-                &ldquo;{marginNotes.featured.quote[0]}
-                <br className="hidden md:block" />
-                {marginNotes.featured.quote[1]}&rdquo;
-              </blockquote>
-              <figcaption className="flex items-center gap-3">
-                <span className={cn("h-8 w-6 rounded-xs", marginNotes.featured.color)} aria-hidden="true" />
-                <span className="grid text-sm">
-                  <span className="font-bold">{marginNotes.featured.author}</span>
-                  <span className="text-xs text-cream/70">{marginNotes.featured.meta}</span>
-                </span>
-              </figcaption>
-            </figure>
-            <ul className="grid gap-4">
-              {marginNotes.notes.map((note) => (
-                <li key={note.meta} className="grid gap-2 rounded-xs border border-cream/25 bg-cream/5 p-5">
-                  <p className="text-sm leading-relaxed text-cream/90">{note.body}</p>
-                  <p className="text-xs text-cream/60">{note.meta}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <RecentReviews />
+          <MoreLink href="/reviews">독후감 둘러보기</MoreLink>
         </Container>
       </section>
     </main>
