@@ -113,7 +113,7 @@ function SignupForm({ social }: { social: boolean }) {
         const code = String(data.get("code"));
         if (social) {
           await authApi.confirmSocialVerificationCode(email, code);
-          window.location.assign("/");
+          if (mounted.current) window.location.assign("/");
           return;
         }
         const result = await authApi.confirmVerificationCode(email, code);
