@@ -54,16 +54,17 @@ public class LoginController {
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@CookieValue(name = "refreshToken", required = false) String token) {
         service.logout(token);
-        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO)).build();
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, refreshCookie("", Duration.ZERO, secureCookie)).build();
     }
 
     private ResponseEntity<LoginService.TokenResponse> tokens(LoginService.Session session) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .header(HttpHeaders.SET_COOKIE, cookie(session.refreshToken(), LoginService.REFRESH_TTL))
+                .header(HttpHeaders.SET_COOKIE, refreshCookie(session.refreshToken(), LoginService.REFRESH_TTL, secureCookie))
                 .body(session.response());
     }
 
-    private String cookie(String token, Duration age) {
+    /** Refresh 토큰 쿠키. /api/auth 요청에만 실린다. 소셜 로그인 콜백도 같은 쿠키를 준다. */
+    static String refreshCookie(String token, Duration age, boolean secureCookie) {
         return ResponseCookie.from("refreshToken", token).httpOnly(true).secure(secureCookie)
                 .sameSite("Strict").path("/api/auth").maxAge(age).build().toString();
     }

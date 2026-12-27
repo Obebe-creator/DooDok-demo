@@ -31,7 +31,7 @@ public class User extends BaseTimeEntity {
     @Column(nullable = false)
     private String email;
 
-    @Column(nullable = false)
+    /** 소셜로만 가입한 회원은 null이다. */
     private String passwordHash;
 
     @Column(nullable = false, length = 12)
@@ -56,6 +56,11 @@ public class User extends BaseTimeEntity {
     /** 일반 회원 가입. email은 정규화(소문자)된 값, passwordHash는 인코딩된 값을 받는다. */
     public static User create(String email, String passwordHash, String nickname) {
         return new User(email, passwordHash, nickname, UserRole.USER);
+    }
+
+    /** 소셜 로그인으로 가입. 비밀번호가 없어 이메일·비밀번호로는 로그인할 수 없다. */
+    public static User createSocial(String email, String nickname) {
+        return new User(email, null, nickname, UserRole.USER);
     }
 
     public void changeNickname(String nickname) {

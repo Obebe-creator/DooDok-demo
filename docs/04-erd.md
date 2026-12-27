@@ -25,6 +25,7 @@
 ```mermaid
 erDiagram
     users ||--o{ refresh_tokens : "로그인"
+    users ||--o{ user_social_accounts : "소셜 계정"
     users ||--o{ reviews : "작성"
     users ||--o{ bookshelf_items : "서재"
 
@@ -36,7 +37,7 @@ erDiagram
     users {
         bigint id PK
         varchar email UK "255, 소문자 저장, 탈퇴 회원 제외 유니크"
-        varchar password_hash "255, BCrypt 해시. 소셜 로그인 때 nullable로 변경 예정"
+        varchar password_hash "255, BCrypt 해시. 소셜로만 가입한 회원은 null"
         varchar nickname UK "12, 탈퇴 회원 제외 유니크"
         varchar profile_image_url "500, nullable"
         varchar role "USER, ADMIN"
@@ -50,6 +51,14 @@ erDiagram
         bigint user_id FK
         varchar token_hash UK "64, SHA-256 해시"
         timestamptz expires_at
+        timestamptz created_at
+    }
+
+    user_social_accounts {
+        bigint id PK
+        bigint user_id FK
+        varchar provider "GOOGLE, KAKAO"
+        varchar provider_user_id "제공자의 회원 id(구글 sub)"
         timestamptz created_at
     }
 
@@ -212,7 +221,8 @@ erDiagram
 - `email`, `nickname`은 **탈퇴하지 않은 회원 중에서** 유니크하다. (`WHERE deleted_at IS NULL` 부분 유니크 인덱스) 탈퇴 후 같은 이메일로 다시 가입할 수 있다.
 - 이메일은 소문자로 바꿔 저장한다.
 - **가입 전 이메일 인증**을 마친 이메일만 저장된다. 인증 코드와 signupToken은 DB가 아니라 Redis에 TTL로 저장한다. (아래 '테이블 밖 저장소' 참고)
-- `password_hash`는 현재 NOT NULL이다. 구글·카카오 로그인으로만 가입한 회원은 비밀번호가 없으므로, **소셜 로그인 기능에서 새 마이그레이션(V3 이후)으로 nullable로 바꾼다.** (V2는 이미 적용되어 수정하지 않는다)
+- `password_hash`는 구글·카카오 로그인으로만 가입한 회원이면 null이다. (`V10`에서 NOT NULL 제거) 이 회원은 이메일·비밀번호로 로그인할 수 없다.
+- `user_social_accounts`는 회원과 소셜 계정의 연결이다. `(provider, provider_user_id)` 유니크라 한 소셜 계정은 한 회원에만, `(user_id, provider)` 유니크라 한 회원은 제공자마다 한 계정만 연결한다. 한 회원이 자체 계정과 여러 소셜 계정을 함께 가질 수 있다. 연결 규칙은 API 명세의 소셜 로그인 참고.
 - 탈퇴는 `deleted_at`으로 소프트 삭제한다. (거래·채팅 기록에서 상대방 정보가 사라지지 않도록)
 - 리프레시 토큰은 원문 대신 해시만 저장한다. 재발급과 로그아웃으로 폐기된 행은 삭제하고, 사용되지 않고 만료된 행은 매시간 정리한다.
 
@@ -408,8 +418,6 @@ CREATE TABLE books (
 
 | 단계 | 테이블 | 용도 |
 |---|---|---|
-| 소셜 로그인 | (`users` 변경) | `password_hash` NOT NULL 제거: `ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL` |
-| 소셜 로그인 | `user_social_accounts` | 회원과 구글·카카오 계정 연결 (`user_id`, `provider`, `provider_user_id`). `(provider, provider_user_id)` 유니크, `(user_id, provider)` 유니크. 한 회원이 자체 계정과 여러 소셜 계정을 함께 연결할 수 있다 |
 | 캐시·성능 | (Redis Sorted Set) | 인기 매물·인기 도서 순위. 테이블 없이 Redis로 집계 |
 | 캐시·성능 | (집계 쿼리 + 캐시) | 도서별 시세: `transactions.agreed_price` 집계 |
 | 커뮤니티 | `review_likes` | 독후감 공감 |
@@ -436,3 +444,4 @@ CREATE TABLE books (
 | 2026-11-18 | Redis 키에 IP별 요청 횟수 추가, 카운터는 Lua로 원자 처리. 4절 DDL을 V2 파일과 글자 그대로 맞춤. 1절 전체 구조에 Redis 표시 |
 | 2026-11-27 | `books` 구현(`V5__create_books.sql`). ISBN-13 형식 CHECK 제약, 카카오 기준이라 `category`는 비워 둠 |
 | 2026-12-20 | 도서 출처를 국립중앙도서관 ISBN 서지정보로 변경(ADR 0005). `category`에 KDC 저장 |
+| 2026-12-25 | 소셜 로그인(구글): `user_social_accounts` 추가, `users.password_hash` NOT NULL 제거(`V10__create_user_social_accounts.sql`) |

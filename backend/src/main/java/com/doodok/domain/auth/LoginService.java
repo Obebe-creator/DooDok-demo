@@ -61,8 +61,10 @@ public class LoginService {
         }
 
         User user = users.findByEmailAndDeletedAtIsNull(normalized).orElse(null);
-        boolean matches = passwords.matches(password, user == null ? dummyHash : user.getPasswordHash());
-        if (!matches || user == null) {
+        // 소셜로만 가입한 회원은 비밀번호가 없다. 없는 회원과 같은 시간이 걸리도록 dummyHash와 비교하고 실패시킨다.
+        boolean hasPassword = user != null && user.getPasswordHash() != null;
+        boolean matches = passwords.matches(password, hasPassword ? user.getPasswordHash() : dummyHash);
+        if (!matches || !hasPassword) {
             throw new BusinessException(AuthErrorCode.INVALID_CREDENTIALS);
         }
         return issue(user);
@@ -91,7 +93,8 @@ public class LoginService {
         }
     }
 
-    private Session issue(User user) {
+    /** 로그인에 성공한 회원에게 Refresh(쿠키용)와 Access 토큰을 발급한다. 소셜 로그인도 쓴다. */
+    Session issue(User user) {
         byte[] random = new byte[32];
         RANDOM.nextBytes(random);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(random);

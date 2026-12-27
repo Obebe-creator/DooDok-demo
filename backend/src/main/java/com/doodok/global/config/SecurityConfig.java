@@ -1,5 +1,6 @@
 package com.doodok.global.config;
 
+import com.doodok.domain.auth.OAuth2LoginHandler;
 import com.doodok.domain.user.UserRepository;
 import com.doodok.global.security.AccessTokens;
 import com.doodok.global.security.JwtAuthenticationFilter;
@@ -32,7 +33,7 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, AccessTokens tokens, UserRepository users,
-            CorsConfigurationSource apiCorsConfigurationSource) throws Exception {
+            CorsConfigurationSource apiCorsConfigurationSource, OAuth2LoginHandler oauth2LoginHandler) throws Exception {
         var paths = PathPatternRequestMatcher.withDefaults();
         RequestMatcher publicRequests = new OrRequestMatcher(
                 paths.matcher("/actuator/health"),
@@ -63,6 +64,13 @@ public class SecurityConfig {
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
                 .logout(logout -> logout.disable())
+                // 소셜 로그인: GET /api/auth/oauth/{provider}로 시작해 /login/oauth2/code/{provider}로 돌아온다.
+                // 인가 요청(state)은 그 사이에만 HTTP 세션에 둔다. 성공하면 OAuth2LoginHandler가 토큰을 발급한다.
+                // shortcut: 세션이 서버 메모리에 있어 서버가 여러 대면 콜백이 다른 서버로 가면 실패한다. 그때 쿠키 저장소로 바꾼다.
+                .oauth2Login(oauth -> oauth
+                        .authorizationEndpoint(endpoint -> endpoint.baseUri("/api/auth/oauth"))
+                        .successHandler(oauth2LoginHandler)
+                        .failureHandler(oauth2LoginHandler))
                 .addFilterBefore(new JwtAuthenticationFilter(tokens, users, securityExceptionHandler,
                                 paths.matcher("/api/auth/**")),
                         UsernamePasswordAuthenticationFilter.class)
