@@ -62,7 +62,10 @@
 - 스프링 컨텍스트를 띄우는 통합 테스트는 `@IntegrationTest`(`support` 패키지)를 붙인다. 앱 전체 + PostgreSQL·Redis 컨테이너 + MockMvc + 가짜 메일 발송기(`FakeEmailSender`)가 함께 올라오고, 모든 통합 테스트가 같은 컨텍스트를 재사용한다. H2는 쓰지 않는다.
 - 통합 테스트는 `@AfterEach`에서 `IntegrationTestHelper.cleanUp()`으로 DB·Redis·보낸 메일 기록을 비운다.
 - 회원가입이 필요한 테스트는 `IntegrationTestHelper.issueSignupToken(email)`으로 이메일 인증을 끝내고 signupToken을 받는다.
-- 서비스 로직은 Mockito로 단위 테스트한다. (DB 없이 빠르게)
+- 무엇을 어떤 테스트로 확인할지:
+  - 단위 테스트: DB 없이 확인되는 규칙. 도메인 규칙(예: `ListingTest`의 거래 방법 조합·상태별 수정 제한), 외부 API 응답 변환(`*BookSearchClientTest`), 입력 정규화·토큰처럼 값만 다루는 로직.
+  - 통합 테스트: API 하나의 동작 전체(요청 검증, 권한, 저장, 응답 모양). 기능을 추가하면 그 API의 통합 테스트를 함께 쓴다.
+  - 서비스 로직은 분기가 많아 통합 테스트로 다 덮기 어려울 때만 Mockito로 단위 테스트한다. (예: `AuthServiceTest`)
 - 동시성 테스트는 `@Transactional` 롤백을 쓸 수 없으므로 `@AfterEach`에서 데이터를 지운다. 스레드 풀은 try-with-resources로 닫아 남은 작업이 끝난 뒤 정리되게 한다.
 
 ## Redis (backend)
