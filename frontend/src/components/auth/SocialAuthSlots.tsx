@@ -1,19 +1,20 @@
 "use client";
 
+import Image from "next/image";
 import { apiBaseUrl } from "@/lib/api/config";
 
-/** href가 있는 제공자만 연결돼 있다. 카카오는 다음 단계, 애플은 iOS 앱을 낼 때 붙인다. */
+/** path가 있는 제공자만 연결돼 있다. 카카오는 다음 단계, 애플은 iOS 앱을 낼 때 붙인다. */
 const providers = [
-  { name: "Google", path: "/api/auth/oauth/google", mark: "G" },
+  // 구글 공식 버튼(Light, 글자 없음, 원형). 브랜드 가이드라인상 파일을 고치거나 크기 비율을 바꾸지 않는다.
+  // https://developers.google.com/identity/branding-guidelines
+  { name: "Google", path: "/api/auth/oauth/google", image: "/images/social/google-signin-light.svg" },
   { name: "카카오" },
   { name: "Apple" },
-] as const satisfies readonly { name: string; path?: string; mark?: string }[];
-
-const slotClass = "grid size-13 place-items-center rounded-full border-[1.5px] bg-surface";
+] as const satisfies readonly { name: string; path?: string; image?: string }[];
 
 /**
  * 소셜 로그인·회원가입 버튼.
- * 각 회사의 공식 로고 이미지를 받기 전까지 원 안의 글자로 대신한다. 아직 연결하지 않은 제공자는 점선 원으로 비활성화한다.
+ * 공식 버튼 이미지는 40px이고, 누르는 영역은 그보다 넓은 52px로 둔다. 아직 연결하지 않은 제공자는 점선 원으로 비활성화한다.
  * 연결된 제공자는 API 서버로 바로 이동해(전체 페이지 이동) 제공자 로그인 화면을 거쳐 홈으로 돌아온다.
  */
 export function SocialAuthSlots({ label, action }: { label: string; action: "로그인" | "회원가입" }) {
@@ -24,7 +25,7 @@ export function SocialAuthSlots({ label, action }: { label: string; action: "로
         {label}
         <span aria-hidden="true" className="h-px flex-1 bg-line" />
       </div>
-      <ul className="flex justify-center gap-4">
+      <ul className="flex justify-center gap-2">
         {providers.map((provider) => (
           <li key={provider.name}>
             {"path" in provider ? (
@@ -33,19 +34,21 @@ export function SocialAuthSlots({ label, action }: { label: string; action: "로
                 // 주소는 누를 때 읽는다. 빌드 때 미리 그리는 화면에는 NEXT_PUBLIC_API_BASE_URL이 없을 수 있다.
                 onClick={() => window.location.assign(`${apiBaseUrl()}${provider.path}`)}
                 aria-label={`${provider.name}로 ${action}`}
-                title={provider.name}
-                className={`${slotClass} border-line font-bold text-brand hover:border-brand`}
+                title={`${provider.name}로 ${action}`}
+                className="grid size-13 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-brand"
               >
-                <span aria-hidden="true">{provider.mark}</span>
+                <Image src={provider.image} alt="" width={40} height={40} />
               </button>
             ) : (
-              <button
-                type="button"
-                disabled
-                aria-label={`${provider.name}로 ${action} (준비 중)`}
-                title={`${provider.name} (준비 중)`}
-                className={`${slotClass} border-dashed border-[#b9a284]`}
-              />
+              <span className="grid size-13 place-items-center">
+                <button
+                  type="button"
+                  disabled
+                  aria-label={`${provider.name}로 ${action} (준비 중)`}
+                  title={`${provider.name} (준비 중)`}
+                  className="size-10 rounded-full border-[1.5px] border-dashed border-[#b9a284] bg-surface"
+                />
+              </span>
             )}
           </li>
         ))}
