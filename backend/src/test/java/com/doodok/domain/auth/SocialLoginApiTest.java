@@ -55,6 +55,8 @@ class SocialLoginApiTest {
     private IntegrationTestHelper helper;
     @Autowired
     private FakeEmailSender emailSender;
+    @Autowired
+    private EmailVerificationService verification;
 
     @AfterEach
     void tearDown() {
@@ -112,6 +114,71 @@ class SocialLoginApiTest {
         socialEmail("/confirm", token, codeBody(emailSender.latestCodeFor(EMAIL))).andExpect(status().isNoContent());
 
         assertThat(users.findByEmailAndDeletedAtIsNull(EMAIL)).isPresent();
+    }
+
+    @Test
+    void signupCodeCannotCompleteSocialLogin() throws Exception {
+        String token = service.savePending(SocialProvider.KAKAO, "kakao-1");
+        verification.sendCode(EMAIL, "127.0.0.1");
+        String code = emailSender.latestCodeFor(EMAIL);
+
+        socialEmail("", token, "{\"email\":\"" + EMAIL + "\"}")
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_TOO_FREQUENT"));
+        socialEmail("/confirm", token, codeBody(code))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_CODE_MISMATCH"))
+                .andExpect(cookie().doesNotExist("refreshToken"));
+        assertThat(users.count()).isZero();
+        assertThat(verification.confirm(EMAIL, code).signupToken()).isNotBlank();
+    }
+
+    @Test
+    void socialCodeCannotIssueSignupToken() throws Exception {
+        String token = service.savePending(SocialProvider.KAKAO, "kakao-1");
+        service.sendEmailCode(token, EMAIL, "127.0.0.1");
+        String code = emailSender.latestCodeFor(EMAIL);
+
+        mvc.perform(post("/api/auth/email-verifications/confirm")
+                        .contentType(MediaType.APPLICATION_JSON).content(codeBody(code)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_CODE_MISMATCH"));
+        socialEmail("/confirm", token, codeBody(code)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void socialCodeOnlyWorksForOriginalPendingRequestAndEmail() throws Exception {
+        String original = service.savePending(SocialProvider.KAKAO, "kakao-1");
+        String other = service.savePending(SocialProvider.KAKAO, "kakao-2");
+        service.sendEmailCode(original, EMAIL, "127.0.0.1");
+        String code = emailSender.latestCodeFor(EMAIL);
+
+        socialEmail("/confirm", other, codeBody(code))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_CODE_MISMATCH"))
+                .andExpect(cookie().doesNotExist("refreshToken"));
+        socialEmail("/confirm", original, codeBody(code).replace(EMAIL, "other@example.com"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_CODE_EXPIRED"));
+        assertThat(users.count()).isZero();
+        socialEmail("/confirm", original, codeBody(code)).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void completedSocialLoginConsumesBothCodeAndPendingToken() throws Exception {
+        String token = service.savePending(SocialProvider.KAKAO, "kakao-1");
+        service.sendEmailCode(token, EMAIL, "127.0.0.1");
+        String code = emailSender.latestCodeFor(EMAIL);
+
+        socialEmail("/confirm", token, codeBody(code)).andExpect(status().isNoContent());
+        socialEmail("/confirm", token, codeBody(code))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("SOCIAL_LOGIN_EXPIRED"));
+        // 토큰 만료와 별개로 코드 자체도 소비됐는지 확인한다.
+        assertThatThrownBy(() -> verification.verifySocialCode(token, EMAIL, code))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(AuthErrorCode.EMAIL_VERIFICATION_CODE_EXPIRED);
     }
 
     @Test

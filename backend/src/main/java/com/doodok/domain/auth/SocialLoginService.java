@@ -82,14 +82,14 @@ public class SocialLoginService {
     /** 보관한 소셜 계정에 쓸 이메일로 인증 코드를 보낸다. email은 정규화된 값이어야 한다. */
     public EmailVerificationResponse sendEmailCode(String pendingToken, String email, String clientIp) {
         getPending(pendingToken);
-        return emailVerification.sendSocialCode(email, clientIp);
+        return emailVerification.sendSocialCode(pendingToken, email, clientIp);
     }
 
     /** 코드가 맞으면 이메일 주인임이 확인된 것이므로, 같은 이메일의 회원에 연결하거나 새로 가입시킨다. */
     @Transactional
     public LoginService.Session completeWithEmail(String pendingToken, String email, String code) {
         String[] pending = getPending(pendingToken).split(":", 2);
-        emailVerification.verifyCode(email, code);
+        emailVerification.verifySocialCode(pendingToken, email, code);
         var session = login(SocialProvider.valueOf(pending[0]), pending[1], email, true, true);
         redis.delete(PENDING_KEY + pendingToken);
         return session;

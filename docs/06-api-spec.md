@@ -259,6 +259,7 @@
 { "expiresIn": 300, "resendAvailableIn": 60 }
 ```
 - 발송 제한은 `/auth/email-verifications`와 함께 센다. 이미 가입된 이메일이어도 코드를 보낸다(그 회원에 연결하려는 것).
+- 발송 당시의 `socialPending` 쿠키와 이메일이 모두 일치해야 한다. 일반 가입 코드와 서로 바꿔 쓸 수 없으며, 같은 이메일로 재발송하면 이전 코드는 무효가 된다.
 - 에러: `400 INVALID_INPUT`, `400 SOCIAL_LOGIN_EXPIRED`, `429 EMAIL_VERIFICATION_*`
 
 #### POST `/auth/social/email-verifications/confirm` 소셜 로그인 완료

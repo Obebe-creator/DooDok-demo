@@ -51,6 +51,11 @@ public class EmailVerificationService {
     static final String DAILY_KEY = "email-verification:daily:";
     static final String IP_KEY = "email-verification:ip:";
     static final String SIGNUP_TOKEN_KEY = "signup-token:";
+    private static final String SIGNUP_SCOPE = "signup";
+
+    private String socialScope(String pendingToken) {
+        return "social:" + pendingToken;
+    }
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -115,13 +120,13 @@ public class EmailVerificationService {
         if (userRepository.existsByEmailAndDeletedAtIsNull(email)) {
             throw new BusinessException(UserErrorCode.DUPLICATE_EMAIL);
         }
-        return issueCode(email, "두독 회원가입 인증 코드입니다.");
+        return issueCode(email, SIGNUP_SCOPE, "두독 회원가입 인증 코드입니다.");
     }
 
     /** 소셜 로그인용 코드를 발송한다. 이미 가입된 이메일이면 그 회원에 연결하려는 것이므로 막지 않는다. */
-    public EmailVerificationResponse sendSocialCode(String email, String clientIp) {
+    EmailVerificationResponse sendSocialCode(String pendingToken, String email, String clientIp) {
         checkIpLimit(clientIp);
-        return issueCode(email, """
+        return issueCode(email, socialScope(pendingToken), """
                 두독 소셜 로그인 인증 코드입니다.
                 코드를 입력하면 이 이메일의 두독 계정에 소셜 계정이 연결됩니다. 다른 사람에게 알려주지 마세요.""");
     }
@@ -132,7 +137,7 @@ public class EmailVerificationService {
         }
     }
 
-    private EmailVerificationResponse issueCode(String email, String purpose) {
+    private EmailVerificationResponse issueCode(String email, String scope, String purpose) {
         // 재발송 쿨다운: 키가 없을 때만 저장(SET NX)되므로, 60초 안의 두 번째 요청은 여기서 막힌다.
         Boolean firstInCooldown = redis.opsForValue().setIfAbsent(COOLDOWN_KEY + email, "1", RESEND_COOLDOWN);
         if (!Boolean.TRUE.equals(firstInCooldown)) {
@@ -146,7 +151,7 @@ public class EmailVerificationService {
 
         String code = generateCode();
         // 새 코드를 발급하면 이전 코드와 틀린 횟수는 무효가 된다.
-        redis.opsForValue().set(CODE_KEY + email, hash(code), CODE_TTL);
+        redis.opsForValue().set(CODE_KEY + email, codeHash(scope, email, code), CODE_TTL);
         redis.delete(ATTEMPTS_KEY + email);
 
         emailSender.send(email, "[두독] 이메일 인증 코드", """
@@ -162,18 +167,22 @@ public class EmailVerificationService {
 
     /** 코드가 맞으면 signupToken을 발급한다. email은 정규화된 값이어야 한다. */
     public SignupTokenResponse confirm(String email, String code) {
-        verifyCode(email, code);
+        verifyCode(SIGNUP_SCOPE, email, code);
 
         String signupToken = generateToken();
         redis.opsForValue().set(SIGNUP_TOKEN_KEY + signupToken, email, SIGNUP_TOKEN_TTL);
         return new SignupTokenResponse(signupToken, SIGNUP_TOKEN_TTL.toSeconds());
     }
 
+    void verifySocialCode(String pendingToken, String email, String code) {
+        verifyCode(socialScope(pendingToken), email, code);
+    }
+
     /** 코드가 맞으면 폐기하고, 아니면 예외를 던진다. email은 정규화된 값이어야 한다. */
-    void verifyCode(String email, String code) {
+    private void verifyCode(String scope, String email, String code) {
         Long result = redis.execute(CONFIRM_CODE,
                 List.of(CODE_KEY + email, ATTEMPTS_KEY + email),
-                hash(code), String.valueOf(CODE_TTL.toSeconds()), String.valueOf(MAX_ATTEMPTS));
+                codeHash(scope, email, code), String.valueOf(CODE_TTL.toSeconds()), String.valueOf(MAX_ATTEMPTS));
 
         if (result == null || result == CODE_NOT_FOUND) {
             // 만료, 요청한 적 없음, 이미 사용(동시에 들어온 다른 요청이 먼저 사용한 경우 포함)
@@ -220,8 +229,9 @@ public class EmailVerificationService {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    /** Redis가 노출돼도 코드를 그대로 읽을 수 없도록 해시로 저장한다. */
-    private String hash(String value) {
+    /** 이메일별 최신 코드 하나만 유지하면서 가입 목적과 소셜 로그인 요청을 구분한다. */
+    private String codeHash(String scope, String email, String code) {
+        String value = scope + ":" + email + ":" + code;
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
