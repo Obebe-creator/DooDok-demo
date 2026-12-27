@@ -27,6 +27,18 @@ export const authApi = {
     return request<SignupTokenResponse>("/api/auth/email-verifications/confirm", { method: "POST", body });
   },
 
+  /** 소셜 로그인 중 이메일 인증. 어느 소셜 계정인지는 서버가 콜백에서 심은 HttpOnly 쿠키로 안다. */
+  sendSocialVerificationCode(email: string) {
+    const body: EmailVerificationRequest = { email };
+    return request<EmailVerificationResponse>("/api/auth/social/email-verifications", { method: "POST", body });
+  },
+
+  /** 성공하면 서버가 Refresh 쿠키를 심는다. 호출한 쪽은 홈을 새로 열어 세션을 복원한다. */
+  confirmSocialVerificationCode(email: string, code: string) {
+    const body: EmailVerificationConfirmRequest = { email, code };
+    return withSessionLock(() => request<void>("/api/auth/social/email-verifications/confirm", { method: "POST", body }));
+  },
+
   signup(body: SignupRequest) {
     return request<SignupResponse>("/api/auth/signup", { method: "POST", body });
   },

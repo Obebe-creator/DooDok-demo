@@ -110,14 +110,29 @@ public class EmailVerificationService {
     public EmailVerificationResponse sendCode(String email, String clientIp) {
         // IP당 요청 제한: 가입 여부를 응답으로 알려주므로, 한 곳에서 이메일을 바꿔가며 대량으로 조회하는 것을 막는다.
         // 가입 여부를 확인하기 전에 검사해야 제한에 걸린 요청은 가입 여부를 알 수 없다.
-        if (incrementWithTtl(IP_KEY + clientIp, IP_WINDOW) > IP_LIMIT) {
-            throw new BusinessException(AuthErrorCode.EMAIL_VERIFICATION_IP_LIMIT);
-        }
+        checkIpLimit(clientIp);
 
         if (userRepository.existsByEmailAndDeletedAtIsNull(email)) {
             throw new BusinessException(UserErrorCode.DUPLICATE_EMAIL);
         }
+        return issueCode(email, "두독 회원가입 인증 코드입니다.");
+    }
 
+    /** 소셜 로그인용 코드를 발송한다. 이미 가입된 이메일이면 그 회원에 연결하려는 것이므로 막지 않는다. */
+    public EmailVerificationResponse sendSocialCode(String email, String clientIp) {
+        checkIpLimit(clientIp);
+        return issueCode(email, """
+                두독 소셜 로그인 인증 코드입니다.
+                코드를 입력하면 이 이메일의 두독 계정에 소셜 계정이 연결됩니다. 다른 사람에게 알려주지 마세요.""");
+    }
+
+    private void checkIpLimit(String clientIp) {
+        if (incrementWithTtl(IP_KEY + clientIp, IP_WINDOW) > IP_LIMIT) {
+            throw new BusinessException(AuthErrorCode.EMAIL_VERIFICATION_IP_LIMIT);
+        }
+    }
+
+    private EmailVerificationResponse issueCode(String email, String purpose) {
         // 재발송 쿨다운: 키가 없을 때만 저장(SET NX)되므로, 60초 안의 두 번째 요청은 여기서 막힌다.
         Boolean firstInCooldown = redis.opsForValue().setIfAbsent(COOLDOWN_KEY + email, "1", RESEND_COOLDOWN);
         if (!Boolean.TRUE.equals(firstInCooldown)) {
@@ -135,18 +150,27 @@ public class EmailVerificationService {
         redis.delete(ATTEMPTS_KEY + email);
 
         emailSender.send(email, "[두독] 이메일 인증 코드", """
-                두독 회원가입 인증 코드입니다.
+                %s
 
                 인증 코드: %s
 
                 %d분 안에 입력해 주세요. 본인이 요청하지 않았다면 이 메일을 무시하세요.
-                """.formatted(code, CODE_TTL.toMinutes()));
+                """.formatted(purpose, code, CODE_TTL.toMinutes()));
 
         return new EmailVerificationResponse(CODE_TTL.toSeconds(), RESEND_COOLDOWN.toSeconds());
     }
 
     /** 코드가 맞으면 signupToken을 발급한다. email은 정규화된 값이어야 한다. */
     public SignupTokenResponse confirm(String email, String code) {
+        verifyCode(email, code);
+
+        String signupToken = generateToken();
+        redis.opsForValue().set(SIGNUP_TOKEN_KEY + signupToken, email, SIGNUP_TOKEN_TTL);
+        return new SignupTokenResponse(signupToken, SIGNUP_TOKEN_TTL.toSeconds());
+    }
+
+    /** 코드가 맞으면 폐기하고, 아니면 예외를 던진다. email은 정규화된 값이어야 한다. */
+    void verifyCode(String email, String code) {
         Long result = redis.execute(CONFIRM_CODE,
                 List.of(CODE_KEY + email, ATTEMPTS_KEY + email),
                 hash(code), String.valueOf(CODE_TTL.toSeconds()), String.valueOf(MAX_ATTEMPTS));
@@ -162,10 +186,6 @@ public class EmailVerificationService {
         if (result != CONFIRMED) {
             throw new BusinessException(AuthErrorCode.EMAIL_VERIFICATION_CODE_MISMATCH);
         }
-
-        String signupToken = generateToken();
-        redis.opsForValue().set(SIGNUP_TOKEN_KEY + signupToken, email, SIGNUP_TOKEN_TTL);
-        return new SignupTokenResponse(signupToken, SIGNUP_TOKEN_TTL.toSeconds());
     }
 
     /**
@@ -194,7 +214,7 @@ public class EmailVerificationService {
     }
 
     /** 추측할 수 없는 256비트 토큰 (URL에 써도 안전한 Base64) */
-    private String generateToken() {
+    static String generateToken() {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);

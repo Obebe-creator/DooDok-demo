@@ -4,8 +4,11 @@ import com.doodok.domain.user.User;
 import com.doodok.domain.user.UserRepository;
 import com.doodok.global.exception.BusinessException;
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,17 +21,23 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class SocialLoginService {
 
+    static final Duration PENDING_TTL = Duration.ofMinutes(10);
+    static final String PENDING_KEY = "social-pending:";
+
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final UserRepository users;
     private final JdbcTemplate jdbc;
     private final LoginService loginService;
+    private final StringRedisTemplate redis;
+    private final EmailVerificationService emailVerification;
 
     /**
      * @param email              제공자가 준 이메일. 제공자가 인증한 이메일일 때만 연결·가입에 쓴다.
-     * @param emailVerified      제공자가 이메일 소유를 확인한 적이 있는지 (구글 email_verified)
+     * @param emailVerified      제공자가 이메일 소유를 확인한 적이 있는지 (구글 email_verified, 카카오 is_email_verified)
      * @param emailAuthoritative 지금도 그 이메일의 주인임을 제공자가 보증하는지. 이때만 같은 이메일의 기존 회원에 연결한다.
-     *                           (구글은 Gmail이거나 hd가 있을 때. 그 밖의 이메일은 구글 계정을 만든 뒤 주인이 바뀌었을 수 있다)
+     *                           (구글은 Gmail이거나 hd가 있을 때. 그 밖의 이메일은 구글 계정을 만든 뒤 주인이 바뀌었을 수 있다.
+     *                           카카오는 보증하지 않으므로 이메일 코드로 확인한 뒤에만 연결한다)
      */
     // shortcut: 같은 사람이 처음 로그인을 동시에 두 번 하면 유니크 제약에 걸려 한쪽이 500. 드물어서 재시도는 두지 않는다.
     @Transactional
@@ -54,9 +63,44 @@ public class SocialLoginService {
         if (user == null) {
             user = users.saveAndFlush(User.createSocial(normalized, newNickname()));
         }
-        jdbc.update("INSERT INTO user_social_accounts (user_id, provider, provider_user_id) VALUES (?, ?, ?)",
-                user.getId(), provider.name(), providerUserId);
+        try {
+            jdbc.update("INSERT INTO user_social_accounts (user_id, provider, provider_user_id) VALUES (?, ?, ?)",
+                    user.getId(), provider.name(), providerUserId);
+        } catch (DuplicateKeyException exception) {
+            throw new BusinessException(AuthErrorCode.SOCIAL_ALREADY_LINKED);
+        }
         return loginService.issue(user);
+    }
+
+    /** 이메일 확인이 남은 소셜 계정을 잠시 보관하고, 이어서 진행할 때 쓸 토큰을 돌려준다. */
+    public String savePending(SocialProvider provider, String providerUserId) {
+        String token = EmailVerificationService.generateToken();
+        redis.opsForValue().set(PENDING_KEY + token, provider.name() + ":" + providerUserId, PENDING_TTL);
+        return token;
+    }
+
+    /** 보관한 소셜 계정에 쓸 이메일로 인증 코드를 보낸다. email은 정규화된 값이어야 한다. */
+    public EmailVerificationResponse sendEmailCode(String pendingToken, String email, String clientIp) {
+        getPending(pendingToken);
+        return emailVerification.sendSocialCode(email, clientIp);
+    }
+
+    /** 코드가 맞으면 이메일 주인임이 확인된 것이므로, 같은 이메일의 회원에 연결하거나 새로 가입시킨다. */
+    @Transactional
+    public LoginService.Session completeWithEmail(String pendingToken, String email, String code) {
+        String[] pending = getPending(pendingToken).split(":", 2);
+        emailVerification.verifyCode(email, code);
+        var session = login(SocialProvider.valueOf(pending[0]), pending[1], email, true, true);
+        redis.delete(PENDING_KEY + pendingToken);
+        return session;
+    }
+
+    private String getPending(String token) {
+        String pending = token == null ? null : redis.opsForValue().get(PENDING_KEY + token);
+        if (pending == null) {
+            throw new BusinessException(AuthErrorCode.SOCIAL_LOGIN_EXPIRED);
+        }
+        return pending;
     }
 
     /** 임시 닉네임 "독자" + 숫자 6자리. 회원이 프로필에서 바꾼다. */

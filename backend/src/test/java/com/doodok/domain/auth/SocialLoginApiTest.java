@@ -3,9 +3,11 @@ package com.doodok.domain.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -13,8 +15,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.doodok.domain.user.User;
 import com.doodok.domain.user.UserRepository;
 import com.doodok.global.exception.BusinessException;
+import com.doodok.support.FakeEmailSender;
 import com.doodok.support.IntegrationTest;
 import com.doodok.support.IntegrationTestHelper;
+import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -49,6 +53,8 @@ class SocialLoginApiTest {
     private JdbcTemplate jdbc;
     @Autowired
     private IntegrationTestHelper helper;
+    @Autowired
+    private FakeEmailSender emailSender;
 
     @AfterEach
     void tearDown() {
@@ -61,6 +67,79 @@ class SocialLoginApiTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(header().string(HttpHeaders.LOCATION, startsWith("https://accounts.google.com/o/oauth2/v2/auth?")))
                 .andExpect(header().string(HttpHeaders.LOCATION, containsString("state=")));
+    }
+
+    @Test
+    void startRedirectsToKakaoWithoutScope() throws Exception {
+        mvc.perform(get("/api/auth/oauth/kakao"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string(HttpHeaders.LOCATION, startsWith("https://kauth.kakao.com/oauth/authorize?")))
+                .andExpect(header().string(HttpHeaders.LOCATION, containsString("state=")))
+                .andExpect(header().string(HttpHeaders.LOCATION, not(containsString("scope="))));
+    }
+
+    @Test
+    void pendingSocialLoginLinksExistingAccountAfterEmailCode() throws Exception {
+        User existing = users.saveAndFlush(User.create(EMAIL, passwords.encode("Passw0rd!"), "책읽는곰"));
+        String token = service.savePending(SocialProvider.KAKAO, "kakao-1");
+
+        socialEmail("", token, "{\"email\":\"Reader@Gmail.com\"}").andExpect(status().isAccepted());
+        String code = emailSender.latestCodeFor(EMAIL);
+        String wrong = code.equals("000000") ? "000001" : "000000";
+        socialEmail("/confirm", token, codeBody(wrong))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("EMAIL_VERIFICATION_CODE_MISMATCH"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM user_social_accounts", Integer.class)).isZero();
+
+        socialEmail("/confirm", token, codeBody(code))
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().exists("refreshToken"))
+                .andExpect(cookie().maxAge("socialPending", 0));
+
+        // 다음 로그인은 이메일 없이도 연결된 회원으로 된다. 쓴 토큰은 다시 쓸 수 없다.
+        assertThat(service.login(SocialProvider.KAKAO, "kakao-1", null, false, false).response().user().id())
+                .isEqualTo(existing.getId());
+        socialEmail("", token, "{\"email\":\"" + EMAIL + "\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("SOCIAL_LOGIN_EXPIRED"));
+    }
+
+    @Test
+    void pendingSocialLoginCreatesUserForNewEmail() throws Exception {
+        String token = service.savePending(SocialProvider.KAKAO, "kakao-1");
+        socialEmail("", token, "{\"email\":\"" + EMAIL + "\"}").andExpect(status().isAccepted());
+
+        socialEmail("/confirm", token, codeBody(emailSender.latestCodeFor(EMAIL))).andExpect(status().isNoContent());
+
+        assertThat(users.findByEmailAndDeletedAtIsNull(EMAIL)).isPresent();
+    }
+
+    @Test
+    void emailCodeWithoutPendingCookieIsRejected() throws Exception {
+        mvc.perform(post("/api/auth/social/email-verifications").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + EMAIL + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("SOCIAL_LOGIN_EXPIRED"));
+        assertThat(emailSender.sentTo(EMAIL)).isEmpty();
+    }
+
+    @Test
+    void memberWithAnotherAccountOfSameProviderIsRejected() {
+        service.login(SocialProvider.KAKAO, "kakao-1", EMAIL, true, true);
+
+        assertThatThrownBy(() -> service.login(SocialProvider.KAKAO, "kakao-2", EMAIL, true, true))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(AuthErrorCode.SOCIAL_ALREADY_LINKED);
+    }
+
+    private ResultActions socialEmail(String path, String token, String body) throws Exception {
+        return mvc.perform(post("/api/auth/social/email-verifications" + path)
+                .cookie(new Cookie("socialPending", token)).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private static String codeBody(String code) {
+        return "{\"email\":\"" + EMAIL + "\",\"code\":\"" + code + "\"}";
     }
 
     @Test

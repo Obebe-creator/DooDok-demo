@@ -68,6 +68,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/social/email-verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sendSocialEmailCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/social/email-verifications/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmSocialEmailCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/signup": {
         parameters: {
             query?: never;
@@ -518,16 +550,6 @@ export interface components {
         BookRegisterRequest: {
             isbn13: string;
         };
-        BookStatsResponse: {
-            /** Format: int64 */
-            reviewCount: number;
-            /** Format: double */
-            averageRating: number | null;
-            /** Format: int64 */
-            onSaleCount: number;
-            /** Format: int32 */
-            lowestPrice: number | null;
-        };
         BookResponse: {
             /** Format: int64 */
             id: number;
@@ -542,6 +564,21 @@ export interface components {
             coverImageUrl: string | null;
             description: string | null;
             category: string | null;
+        };
+        EmailVerificationRequest: {
+            /** Format: email */
+            email: string;
+        };
+        EmailVerificationResponse: {
+            /** Format: int64 */
+            expiresIn: number;
+            /** Format: int64 */
+            resendAvailableIn: number;
+        };
+        EmailVerificationConfirmRequest: {
+            /** Format: email */
+            email: string;
+            code: string;
         };
         SignupRequest: {
             signupToken: string;
@@ -568,21 +605,6 @@ export interface components {
         LoginRequest: {
             email: string;
             password: string;
-        };
-        EmailVerificationRequest: {
-            /** Format: email */
-            email: string;
-        };
-        EmailVerificationResponse: {
-            /** Format: int64 */
-            expiresIn: number;
-            /** Format: int64 */
-            resendAvailableIn: number;
-        };
-        EmailVerificationConfirmRequest: {
-            /** Format: email */
-            email: string;
-            code: string;
         };
         SignupTokenResponse: {
             signupToken: string;
@@ -698,6 +720,16 @@ export interface components {
             /** Format: int64 */
             latestReviewId: number | null;
             latestExcerpt: string | null;
+        };
+        BookStatsResponse: {
+            /** Format: int64 */
+            reviewCount: number;
+            /** Format: double */
+            averageRating: number | null;
+            /** Format: int64 */
+            onSaleCount: number;
+            /** Format: int32 */
+            lowestPrice: number | null;
         };
         BookSearchResponse: {
             items: components["schemas"]["Item"][];
@@ -995,6 +1027,101 @@ export interface operations {
             };
             /** @description 외부 도서 API 오류 */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sendSocialEmailCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                socialPending?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description 인증 코드 발송 접수 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailVerificationResponse"];
+                };
+            };
+            /** @description 요청 검증 실패 또는 소셜 로그인 시간 만료 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 인증 코드 요청 한도 초과 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirmSocialEmailCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                socialPending?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailVerificationConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description 로그인 완료 및 Refresh 쿠키 설정 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 요청 검증 실패, 인증 코드 불일치·만료 또는 소셜 로그인 시간 만료 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 이 이메일의 회원에 다른 소셜 계정이 이미 연결됨 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 인증 코드 입력 한도 초과 */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
