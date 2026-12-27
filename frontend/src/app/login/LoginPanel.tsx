@@ -9,9 +9,15 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 
 const textLink = "font-bold text-accent-strong underline-offset-4 hover:text-brand hover:underline";
 
-type LoginFormProps = { email: string; signupComplete: boolean; socialFailed: boolean };
+type LoginFormProps = { email: string; signupComplete: boolean; socialError: "social" | "social_email_in_use" | null };
 
-function LoginForm({ email, signupComplete, socialFailed }: LoginFormProps) {
+const socialErrorMessages = {
+  social: "소셜 로그인에 실패했습니다. 다시 시도하거나 이메일로 로그인해 주세요.",
+  // 구글이 이메일 주인을 보증하지 않는 계정(Gmail·Workspace가 아님)은 같은 이메일의 기존 계정에 연결하지 않는다.
+  social_email_in_use: "이 이메일로 가입한 계정이 이미 있습니다. 이메일과 비밀번호로 로그인해 주세요.",
+};
+
+function LoginForm({ email, signupComplete, socialError }: LoginFormProps) {
   const { login } = useAuth();
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -40,9 +46,9 @@ function LoginForm({ email, signupComplete, socialFailed }: LoginFormProps) {
           가입이 완료됐습니다. 새 계정으로 로그인해 주세요.
         </p>
       )}
-      {socialFailed && (
+      {socialError && (
         <p role="alert" className="rounded-xl bg-cream-soft px-4 py-3 text-sm text-brand">
-          소셜 로그인에 실패했습니다. 다시 시도하거나 이메일로 로그인해 주세요.
+          {socialErrorMessages[socialError]}
         </p>
       )}
       <form onSubmit={submit}>
@@ -62,7 +68,7 @@ function LoginForm({ email, signupComplete, socialFailed }: LoginFormProps) {
 }
 
 /** 로그인 화면의 오른쪽 영역. 세션 상태에 따라 확인 중, 오류, 내 계정, 로그인 폼을 보여 준다. */
-export default function LoginPanel({ email, signupComplete, socialFailed }: LoginFormProps) {
+export default function LoginPanel({ email, signupComplete, socialError }: LoginFormProps) {
   const { state, logout, reloadUser, retryRestore } = useAuth();
   const [logoutPending, setLogoutPending] = useState(false);
   const [logoutError, setLogoutError] = useState<unknown>(null);
@@ -113,5 +119,5 @@ export default function LoginPanel({ email, signupComplete, socialFailed }: Logi
     );
   }
 
-  return <LoginForm email={email} signupComplete={signupComplete} socialFailed={socialFailed} />;
+  return <LoginForm email={email} signupComplete={signupComplete} socialError={socialError} />;
 }

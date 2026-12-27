@@ -25,12 +25,15 @@ public class SocialLoginService {
     private final LoginService loginService;
 
     /**
-     * @param email         제공자가 준 이메일. 제공자가 인증한 이메일일 때만 연결·가입에 쓴다.
-     * @param emailVerified 제공자가 이메일 소유를 확인했는지 (구글 email_verified)
+     * @param email              제공자가 준 이메일. 제공자가 인증한 이메일일 때만 연결·가입에 쓴다.
+     * @param emailVerified      제공자가 이메일 소유를 확인한 적이 있는지 (구글 email_verified)
+     * @param emailAuthoritative 지금도 그 이메일의 주인임을 제공자가 보증하는지. 이때만 같은 이메일의 기존 회원에 연결한다.
+     *                           (구글은 Gmail이거나 hd가 있을 때. 그 밖의 이메일은 구글 계정을 만든 뒤 주인이 바뀌었을 수 있다)
      */
     // shortcut: 같은 사람이 처음 로그인을 동시에 두 번 하면 유니크 제약에 걸려 한쪽이 500. 드물어서 재시도는 두지 않는다.
     @Transactional
-    public LoginService.Session login(SocialProvider provider, String providerUserId, String email, boolean emailVerified) {
+    public LoginService.Session login(SocialProvider provider, String providerUserId, String email,
+                                      boolean emailVerified, boolean emailAuthoritative) {
         List<Long> linked = jdbc.queryForList("""
                 SELECT u.id FROM user_social_accounts s JOIN users u ON u.id = s.user_id
                 WHERE s.provider = ? AND s.provider_user_id = ? AND u.deleted_at IS NULL
@@ -43,9 +46,14 @@ public class SocialLoginService {
         if (!emailVerified || normalized == null || normalized.isBlank() || normalized.length() > 255) {
             throw new BusinessException(AuthErrorCode.SOCIAL_EMAIL_UNAVAILABLE);
         }
-        // 자체 가입 이메일은 가입 전에 인증했으므로(ADR 0003) 같은 이메일이면 같은 사람으로 보고 연결한다.
-        User user = users.findByEmailAndDeletedAtIsNull(normalized)
-                .orElseGet(() -> users.saveAndFlush(User.createSocial(normalized, newNickname())));
+        // 자체 가입 이메일은 가입 전에 인증했으므로(ADR 0003), 제공자가 보증하는 같은 이메일이면 같은 사람으로 보고 연결한다.
+        User user = users.findByEmailAndDeletedAtIsNull(normalized).orElse(null);
+        if (user != null && !emailAuthoritative) {
+            throw new BusinessException(AuthErrorCode.SOCIAL_EMAIL_IN_USE);
+        }
+        if (user == null) {
+            user = users.saveAndFlush(User.createSocial(normalized, newNickname()));
+        }
         jdbc.update("INSERT INTO user_social_accounts (user_id, provider, provider_user_id) VALUES (?, ?, ?)",
                 user.getId(), provider.name(), providerUserId);
         return loginService.issue(user);

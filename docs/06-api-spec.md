@@ -231,7 +231,7 @@
 ① 브라우저 → GET /api/auth/oauth/google           → 302 구글 로그인·동의 화면 (state는 HTTP 세션에 잠깐 보관)
 ② 구글 → GET /login/oauth2/code/google?code=...    → 백엔드가 code로 ID 토큰을 받아 회원을 찾거나 만든다
 ③ 302 {FRONTEND_URL}/  (+ Set-Cookie: refreshToken=...)  → 프런트가 POST /auth/refresh로 세션을 복원
-   실패하면 302 {FRONTEND_URL}/login?error=social
+   실패하면 302 {FRONTEND_URL}/login?error=social (같은 이메일 계정에 연결할 수 없으면 error=social_email_in_use)
 ```
 - JSON API가 아니라 브라우저가 페이지째 이동하는 주소다. `fetch`로 부르지 않는다. 지금은 `google`만 있다. (카카오는 다음 단계)
 - Access Token은 주소에 싣지 않는다. Refresh 쿠키만 주고, 프런트는 처음 열릴 때 하는 세션 복원으로 Access Token을 받는다.
@@ -239,6 +239,7 @@
   1. 이 소셜 계정이 연결된 회원이 있으면 그 회원으로 로그인한다. 소셜 쪽 이메일이 바뀌어도 상관없다.
   2. 처음이면 소셜 쪽에서 **인증된** 이메일만 쓴다(구글 `email_verified`). 이메일이 없거나 인증되지 않았으면 실패(`SOCIAL_EMAIL_UNAVAILABLE`, 로그에만 남기고 `?error=social`로 이동).
   3. 같은 이메일의 회원이 있으면 그 회원에 연결한다. 자체 가입 이메일은 가입 전에 인증했으므로 같은 사람으로 본다. ([ADR 0003](adr/0003-email-verification.md))
+     단, 제공자가 **지금도** 그 이메일의 주인임을 보증할 때만 연결한다. 구글은 Gmail(`@gmail.com`)이거나 `hd`(Google Workspace)가 있을 때다. 그 밖의 이메일은 구글 계정을 만든 뒤 주인이 바뀌었을 수 있어 연결하지 않고 실패한다(`SOCIAL_EMAIL_IN_USE`, `?error=social_email_in_use`, 화면은 이메일 로그인 안내). 같은 이메일의 회원이 없으면 4로 간다.
   4. 없으면 비밀번호 없는 회원으로 가입시킨다. 닉네임은 임시로 `독자` + 숫자 6자리이고, 프로필에서 바꾼다.
 - 소셜로만 가입한 회원은 비밀번호가 없어 `POST /auth/login`으로 로그인할 수 없다(`401 INVALID_CREDENTIALS`, 없는 회원과 같은 응답). 비밀번호 설정은 프로필 정리 단계에서 추가한다.
 - 동의 화면에서 취소해도 `?error=social`로 돌아온다.

@@ -15,6 +15,10 @@ import com.doodok.domain.user.UserRepository;
 import com.doodok.global.exception.BusinessException;
 import com.doodok.support.IntegrationTest;
 import com.doodok.support.IntegrationTestHelper;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +26,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.oidc.OidcIdToken;
+import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -58,14 +65,14 @@ class SocialLoginApiTest {
 
     @Test
     void firstLoginCreatesUserAndNextLoginFindsSameUser() {
-        var first = service.login(SocialProvider.GOOGLE, "google-sub-1", " Reader@Gmail.com ", true);
+        var first = service.login(SocialProvider.GOOGLE, "google-sub-1", " Reader@Gmail.com ", true, true);
         User user = users.findById(first.response().user().id()).orElseThrow();
         assertThat(user.getEmail()).isEqualTo(EMAIL);
         assertThat(user.getPasswordHash()).isNull();
         assertThat(user.getNickname()).matches("독자\\d{6}");
 
         // 다음 로그인은 이메일이 바뀌어도 소셜 계정 id로 찾는다.
-        var second = service.login(SocialProvider.GOOGLE, "google-sub-1", "changed@gmail.com", true);
+        var second = service.login(SocialProvider.GOOGLE, "google-sub-1", "changed@gmail.com", true, true);
         assertThat(second.response().user().id()).isEqualTo(user.getId());
         assertThat(users.count()).isEqualTo(1);
     }
@@ -74,7 +81,7 @@ class SocialLoginApiTest {
     void verifiedEmailLinksExistingAccountAndPasswordLoginStillWorks() throws Exception {
         User existing = users.saveAndFlush(User.create(EMAIL, passwords.encode("Passw0rd!"), "책읽는곰"));
 
-        var session = service.login(SocialProvider.GOOGLE, "google-sub-1", EMAIL, true);
+        var session = service.login(SocialProvider.GOOGLE, "google-sub-1", EMAIL, true, true);
 
         assertThat(session.response().user().id()).isEqualTo(existing.getId());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM user_social_accounts WHERE user_id = ?",
@@ -83,19 +90,49 @@ class SocialLoginApiTest {
     }
 
     @Test
+    void nonAuthoritativeEmailDoesNotLinkExistingAccountButCanCreateNewOne() {
+        String external = "reader@company.com";
+        User existing = users.saveAndFlush(User.create(external, passwords.encode("Passw0rd!"), "책읽는곰"));
+
+        assertThatThrownBy(() -> service.login(SocialProvider.GOOGLE, "google-sub-1", external, true, false))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(AuthErrorCode.SOCIAL_EMAIL_IN_USE);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM user_social_accounts WHERE user_id = ?",
+                Integer.class, existing.getId())).isZero();
+
+        var session = service.login(SocialProvider.GOOGLE, "google-sub-2", "new@company.com", true, false);
+        assertThat(session.response().user().id()).isNotEqualTo(existing.getId());
+    }
+
+    @Test
+    void googleIsAuthoritativeOnlyForGmailOrWorkspace() {
+        assertThat(OAuth2LoginHandler.googleIsAuthoritative(googleUser("a@Gmail.com", null))).isTrue();
+        assertThat(OAuth2LoginHandler.googleIsAuthoritative(googleUser("a@company.com", "company.com"))).isTrue();
+        assertThat(OAuth2LoginHandler.googleIsAuthoritative(googleUser("a@naver.com", null))).isFalse();
+    }
+
+    private static OidcUser googleUser(String email, String hd) {
+        var claims = new HashMap<String, Object>(Map.of("sub", "google-sub-1", "email", email));
+        if (hd != null) claims.put("hd", hd);
+        var idToken = new OidcIdToken("token", Instant.now(), Instant.now().plusSeconds(60), claims);
+        return new DefaultOidcUser(List.of(), idToken);
+    }
+
+    @Test
     void unverifiedOrMissingEmailIsRejected() {
-        assertThatThrownBy(() -> service.login(SocialProvider.GOOGLE, "google-sub-1", EMAIL, false))
+        assertThatThrownBy(() -> service.login(SocialProvider.GOOGLE, "google-sub-1", EMAIL, false, false))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(AuthErrorCode.SOCIAL_EMAIL_UNAVAILABLE);
-        assertThatThrownBy(() -> service.login(SocialProvider.GOOGLE, "google-sub-1", null, true))
+        assertThatThrownBy(() -> service.login(SocialProvider.GOOGLE, "google-sub-1", null, true, true))
                 .isInstanceOf(BusinessException.class);
         assertThat(users.count()).isZero();
     }
 
     @Test
     void socialOnlyUserCannotLoginWithPassword() throws Exception {
-        service.login(SocialProvider.GOOGLE, "google-sub-1", EMAIL, true);
+        service.login(SocialProvider.GOOGLE, "google-sub-1", EMAIL, true, true);
 
         login(EMAIL, "Passw0rd!")
                 .andExpect(status().isUnauthorized())

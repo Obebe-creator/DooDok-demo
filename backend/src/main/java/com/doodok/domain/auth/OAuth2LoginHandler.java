@@ -42,13 +42,21 @@ public class OAuth2LoginHandler implements AuthenticationSuccessHandler, Authent
                                         Authentication authentication) throws IOException {
         var token = (OAuth2AuthenticationToken) authentication;
         var provider = SocialProvider.valueOf(token.getAuthorizedClientRegistrationId().toUpperCase(Locale.ROOT));
-        // 구글은 OIDC라 ID 토큰의 sub·email·email_verified를 쓴다. (카카오는 다음 단계에서 추가)
+        // 구글은 OIDC라 ID 토큰의 sub·email·email_verified·hd를 쓴다. (카카오는 다음 단계에서 추가)
         var user = (OidcUser) token.getPrincipal();
+        boolean verified = Boolean.TRUE.equals(user.getEmailVerified());
         LoginService.Session session;
         try {
-            session = service.login(provider, user.getSubject(), user.getEmail(), Boolean.TRUE.equals(user.getEmailVerified()));
+            session = service.login(provider, user.getSubject(), user.getEmail(), verified,
+                    verified && googleIsAuthoritative(user));
         } catch (BusinessException exception) {
             log.info("소셜 로그인 실패: provider={}, code={}", provider, exception.getErrorCode().getCode());
+            response.sendRedirect(frontendUrl + "/login?error="
+                    + (exception.getErrorCode() == AuthErrorCode.SOCIAL_EMAIL_IN_USE ? "social_email_in_use" : "social"));
+            return;
+        } catch (RuntimeException exception) {
+            // 동시 첫 로그인의 유니크 위반 등. 콜백 오류 화면 대신 실패 안내로 보낸다.
+            log.error("소셜 로그인 처리 중 오류: provider={}", provider, exception);
             response.sendRedirect(frontendUrl + "/login?error=social");
             return;
         } finally {
@@ -59,6 +67,15 @@ public class OAuth2LoginHandler implements AuthenticationSuccessHandler, Authent
         response.addHeader(HttpHeaders.SET_COOKIE,
                 LoginController.refreshCookie(session.refreshToken(), LoginService.REFRESH_TTL, secureCookie));
         response.sendRedirect(frontendUrl + "/");
+    }
+
+    /**
+     * 구글이 지금도 이 이메일의 주인임을 보증하는지. Gmail이거나 Google Workspace 계정(hd)일 때만 그렇다.
+     * https://developers.google.com/identity/openid-connect/openid-connect#an-id-tokens-payload
+     */
+    static boolean googleIsAuthoritative(OidcUser user) {
+        String email = user.getEmail();
+        return (email != null && email.toLowerCase(Locale.ROOT).endsWith("@gmail.com")) || user.getClaimAsString("hd") != null;
     }
 
     @Override

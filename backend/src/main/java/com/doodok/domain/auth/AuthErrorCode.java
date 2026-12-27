@@ -19,7 +19,8 @@ public enum AuthErrorCode implements ErrorCode {
     EMAIL_VERIFICATION_CODE_MISMATCH(HttpStatus.BAD_REQUEST, "인증 코드가 일치하지 않습니다."),
     EMAIL_VERIFICATION_ATTEMPTS_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "인증 코드 입력 횟수를 초과했습니다. 코드를 다시 요청해 주세요."),
     INVALID_SIGNUP_TOKEN(HttpStatus.BAD_REQUEST, "이메일 인증이 만료되었거나 올바르지 않습니다. 다시 인증해 주세요."),
-    SOCIAL_EMAIL_UNAVAILABLE(HttpStatus.BAD_REQUEST, "소셜 계정에서 인증된 이메일을 받지 못했습니다.");
+    SOCIAL_EMAIL_UNAVAILABLE(HttpStatus.BAD_REQUEST, "소셜 계정에서 인증된 이메일을 받지 못했습니다."),
+    SOCIAL_EMAIL_IN_USE(HttpStatus.CONFLICT, "같은 이메일로 가입한 계정이 있지만, 소셜 계정이 이 이메일의 주인임을 보증하지 않아 연결하지 않았습니다.");
 
     private final HttpStatus status;
     private final String message;
