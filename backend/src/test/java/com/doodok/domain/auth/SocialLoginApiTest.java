@@ -107,6 +107,18 @@ class SocialLoginApiTest {
     }
 
     @Test
+    void googleAccountLinksToPasswordlessKakaoMemberAfterEmailCode() throws Exception {
+        Long memberId = service.login(SocialProvider.KAKAO, "kakao-1", EMAIL, true, false).response().user().id();
+        String token = service.savePending(SocialProvider.GOOGLE, "google-sub-1");
+        socialEmail("", token, "{\"email\":\"" + EMAIL + "\"}").andExpect(status().isAccepted());
+
+        socialEmail("/confirm", token, codeBody(emailSender.latestCodeFor(EMAIL))).andExpect(status().isNoContent());
+
+        assertThat(service.login(SocialProvider.GOOGLE, "google-sub-1", null, false, false).response().user().id())
+                .isEqualTo(memberId);
+    }
+
+    @Test
     void pendingSocialLoginCreatesUserForNewEmail() throws Exception {
         String token = service.savePending(SocialProvider.KAKAO, "kakao-1");
         socialEmail("", token, "{\"email\":\"" + EMAIL + "\"}").andExpect(status().isAccepted());
