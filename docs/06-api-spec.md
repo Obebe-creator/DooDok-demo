@@ -267,7 +267,7 @@
 // Request  (Cookie: socialPending=...)
 { "email": "reader@doodok.com", "code": "000916" }
 ```
-- `204 No Content` + Refresh 쿠키. 같은 이메일의 회원이 있으면 연결하고, 없으면 가입시킨다. 프런트는 홈을 새로 열어 세션을 복원한다.
+- `204 No Content` + Refresh 쿠키. 같은 이메일의 회원이 있으면 연결하고, 없으면 가입시킨다. 프런트는 세션을 복원하고, 사용자가 인증 화면에 남아 있을 때만 홈으로 이동한다.
 - 에러: `400 INVALID_INPUT`, `400 SOCIAL_LOGIN_EXPIRED`, `400 EMAIL_VERIFICATION_CODE_EXPIRED`, `400 EMAIL_VERIFICATION_CODE_MISMATCH`, `409 SOCIAL_ALREADY_LINKED`(그 회원에 다른 카카오 계정이 이미 연결됨), `429 EMAIL_VERIFICATION_ATTEMPTS_EXCEEDED`
 
 ### 3-2. 회원

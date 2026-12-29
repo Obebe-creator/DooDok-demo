@@ -45,7 +45,7 @@ public class SocialLoginController {
         return ResponseEntity.accepted().body(service.sendEmailCode(token, request.email(), http.getRemoteAddr()));
     }
 
-    /** 콜백과 같이 Refresh 쿠키만 준다. 프런트는 홈을 새로 열어 세션을 복원한다. */
+    /** 콜백과 같이 Refresh 쿠키만 준다. 프런트는 이 쿠키로 세션을 복원한다. */
     @ApiResponse(responseCode = "204", description = "로그인 완료 및 Refresh 쿠키 설정", content = @Content)
     @ApiResponse(responseCode = "400", description = "요청 검증 실패, 인증 코드 불일치·만료 또는 소셜 로그인 시간 만료",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))

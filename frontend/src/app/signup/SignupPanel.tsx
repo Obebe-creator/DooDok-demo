@@ -42,6 +42,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
  */
 function SignupForm({ social }: { social: boolean }) {
   const router = useRouter();
+  const { retryRestore } = useAuth();
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<SignupStep>({ kind: "email" });
   const [now, setNow] = useState(0);
@@ -113,7 +114,9 @@ function SignupForm({ social }: { social: boolean }) {
         const code = String(data.get("code"));
         if (social) {
           await authApi.confirmSocialVerificationCode(email, code);
-          if (mounted.current) window.location.assign("/");
+          // 화면을 떠났어도 서버가 발급한 Refresh 쿠키로 로그인 상태를 동기화한다.
+          if (mounted.current) router.replace("/");
+          await retryRestore();
           return;
         }
         const result = await authApi.confirmVerificationCode(email, code);
