@@ -65,7 +65,12 @@ public class LoginController {
 
     /** Refresh 토큰 쿠키. /api/auth 요청에만 실린다. 소셜 로그인 콜백도 같은 쿠키를 준다. */
     static String refreshCookie(String token, Duration age, boolean secureCookie) {
-        return ResponseCookie.from("refreshToken", token).httpOnly(true).secure(secureCookie)
+        return authCookie("refreshToken", token, age, secureCookie);
+    }
+
+    /** 이 브라우저의 /api/auth 요청에만 실리는 쿠키 */
+    static String authCookie(String name, String value, Duration age, boolean secureCookie) {
+        return ResponseCookie.from(name, value).httpOnly(true).secure(secureCookie)
                 .sameSite("Strict").path("/api/auth").maxAge(age).build().toString();
     }
 

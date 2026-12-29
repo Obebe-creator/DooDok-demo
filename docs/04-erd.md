@@ -376,11 +376,12 @@ CREATE TABLE books (
 
 | 키 | 값 | TTL | 용도 |
 |---|---|---|---|
-| `email-verification:code:{email}` | 인증 코드의 SHA-256 해시 | 5분 | 코드 확인 |
+| `email-verification:code:{email}` | 인증 목적(소셜은 진행 중인 요청 토큰 포함)·이메일·코드의 SHA-256 해시 | 5분 | 코드 확인 |
 | `email-verification:attempts:{email}` | 틀린 횟수 | 5분 | 5회 초과 시 코드 폐기 |
 | `email-verification:cooldown:{email}` | `1` | 60초 | 재발송 쿨다운 |
 | `email-verification:daily:{email}` | 발송 횟수 | 1일 | 하루 10회 제한 |
 | `email-verification:ip:{ip}` | 요청 횟수 | 1시간 | IP당 20회 제한 (가입 여부 대량 조회 방지) |
+| `social-pending:{token}` | `제공자:소셜 계정 id` | 10분 | 소셜 로그인 중 이메일 인증. 토큰은 쿠키로만 주고 로그인 후 삭제 |
 | `signup-token:{token}` | 인증된 이메일 | 10분 | 회원가입 시 이메일 확인, 가입 성공 후 삭제 |
 
 ## 5. 공통 원칙

@@ -44,6 +44,8 @@ public class SecurityConfig {
                 paths.matcher(HttpMethod.GET, "/swagger-ui/**"),
                 paths.matcher(HttpMethod.POST, "/api/auth/email-verifications"),
                 paths.matcher(HttpMethod.POST, "/api/auth/email-verifications/confirm"),
+                paths.matcher(HttpMethod.POST, "/api/auth/social/email-verifications"),
+                paths.matcher(HttpMethod.POST, "/api/auth/social/email-verifications/confirm"),
                 paths.matcher(HttpMethod.POST, "/api/auth/signup"),
                 paths.matcher(HttpMethod.POST, "/api/auth/login"),
                 paths.matcher(HttpMethod.POST, "/api/auth/refresh"),

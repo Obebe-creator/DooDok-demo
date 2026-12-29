@@ -26,7 +26,7 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
 
-  # 소셜 로그인. 키가 없으면 앱은 뜨지만 구글 로그인이 구글 화면에서 실패한다.
+  # 소셜 로그인. 키가 없으면 앱은 뜨지만 그 제공자의 화면에서 실패한다.
   security:
     oauth2:
       client:
@@ -35,6 +35,19 @@ spring:
             client-id: ${GOOGLE_CLIENT_ID:not-configured}
             client-secret: ${GOOGLE_CLIENT_SECRET:not-configured}
             scope: openid,email,profile
+          kakao:
+            client-id: ${KAKAO_CLIENT_ID:not-configured}
+            client-secret: ${KAKAO_CLIENT_SECRET:not-configured}
+            client-authentication-method: client_secret_post
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            # scope는 비워 둔다. 그러면 카카오가 콘솔에 설정된 동의항목을 쓰므로, 이메일 권한(비즈 앱)이 없어도 로그인된다.
+        provider:
+          kakao:
+            authorization-uri: https://kauth.kakao.com/oauth/authorize
+            token-uri: https://kauth.kakao.com/oauth/token
+            user-info-uri: https://kapi.kakao.com/v2/user/me
+            user-name-attribute: id
 
   # 로컬 기본값은 Mailpit. 운영에서는 환경 변수로 AWS SES SMTP 값을 넣는다.
   mail:

@@ -38,9 +38,11 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
 /**
  * 가입 전 이메일 인증 → 닉네임·비밀번호 입력.
  * 한 폼 안에서 단계가 진행될수록 칸이 이어서 나타난다. Enter는 지금 단계의 동작(코드 받기, 확인, 가입)을 실행한다.
+ * social이면 소셜 로그인을 잇는 중이라, 이메일만 인증하면 바로 로그인된다.
  */
-function SignupForm() {
+function SignupForm({ social }: { social: boolean }) {
   const router = useRouter();
+  const { retryRestore } = useAuth();
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<SignupStep>({ kind: "email" });
   const [now, setNow] = useState(0);
@@ -88,7 +90,7 @@ function SignupForm() {
 
   async function sendCode() {
     const address = email.trim();
-    const result = await authApi.sendVerificationCode(address);
+    const result = await (social ? authApi.sendSocialVerificationCode(address) : authApi.sendVerificationCode(address));
     const sentAt = Date.now();
     setEmail(address);
     setNow(sentAt);
@@ -109,7 +111,15 @@ function SignupForm() {
         await sendCode();
       } else if (step.kind === "code") {
         if (expired) return;
-        const result = await authApi.confirmVerificationCode(email, String(data.get("code")));
+        const code = String(data.get("code"));
+        if (social) {
+          await authApi.confirmSocialVerificationCode(email, code);
+          // 화면을 떠났어도 서버가 발급한 Refresh 쿠키로 로그인 상태를 동기화한다.
+          if (mounted.current) router.replace("/");
+          await retryRestore();
+          return;
+        }
+        const result = await authApi.confirmVerificationCode(email, code);
         const verifiedAt = Date.now();
         setNow(verifiedAt);
         setStep({ kind: "details", signupToken: result.signupToken, expiresAt: verifiedAt + result.expiresIn * 1000 });
@@ -194,16 +204,18 @@ function SignupForm() {
         )}
 
         <ErrorNotice error={error} />
-        <button className={authSubmitClass} disabled={step.kind !== "details" || expired}>
-          {pending && step.kind === "details" ? "가입하는 중…" : "가입하기"}
-        </button>
+        {!social && (
+          <button className={authSubmitClass} disabled={step.kind !== "details" || expired}>
+            {pending && step.kind === "details" ? "가입하는 중…" : "가입하기"}
+          </button>
+        )}
       </fieldset>
     </form>
   );
 }
 
 /** 회원가입 화면의 오른쪽 영역. 이미 로그인했으면 가입 폼 대신 안내를 보여 준다. */
-export default function SignupPanel() {
+export default function SignupPanel({ social = false }: { social?: boolean }) {
   const { state, retryRestore } = useAuth();
 
   if (state.status === "loading") {
@@ -231,9 +243,13 @@ export default function SignupPanel() {
 
   return (
     <>
-      <AuthHeading title="회원가입" description="이메일 인증 후 가입할 수 있어요." />
-      <SignupForm />
-      <SocialAuthSlots label="간편 회원가입" action="회원가입" />
+      {social ? (
+        <AuthHeading title="이메일 인증" description="소셜 로그인을 마치려면 이메일을 인증해 주세요. 이미 가입한 이메일이면 그 계정에 연결돼요." />
+      ) : (
+        <AuthHeading title="회원가입" description="이메일 인증 후 가입할 수 있어요." />
+      )}
+      <SignupForm social={social} />
+      <SocialAuthSlots label={social ? "소셜 로그인 다시 시작" : "간편 회원가입"} action={social ? "로그인" : "회원가입"} />
       <p className="text-sm text-muted">
         이미 계정이 있나요? <Link href="/login" className={textLink}>로그인</Link>
       </p>

@@ -95,7 +95,9 @@
 | | POST | `/auth/login` | 로그인 | - |
 | | POST | `/auth/refresh` | 토큰 재발급 | 쿠키 |
 | | POST | `/auth/logout` | 로그아웃 (Refresh 쿠키) | - |
-| | GET | `/auth/oauth/{provider}` | 소셜 로그인 시작 (브라우저 이동, `google`) | - |
+| | GET | `/auth/oauth/{provider}` | 소셜 로그인 시작 (브라우저 이동, `google`·`kakao`) | - |
+| | POST | `/auth/social/email-verifications` | 소셜 로그인 중 이메일 인증 코드 발송 | 쿠키(`socialPending`) |
+| | POST | `/auth/social/email-verifications/confirm` | 코드 확인, 소셜 로그인 완료 | 쿠키(`socialPending`) |
 | 회원 | GET | `/users/me` | 내 정보 | O |
 | | PATCH | `/users/me` | 내 정보 수정 | O |
 | | GET | `/users/{userId}` | 다른 회원 프로필 | - |
@@ -233,7 +235,7 @@
 ③ 302 {FRONTEND_URL}/  (+ Set-Cookie: refreshToken=...)  → 프런트가 POST /auth/refresh로 세션을 복원
    실패하면 302 {FRONTEND_URL}/login?error=social (같은 이메일 계정에 연결할 수 없으면 error=social_email_in_use)
 ```
-- JSON API가 아니라 브라우저가 페이지째 이동하는 주소다. `fetch`로 부르지 않는다. 지금은 `google`만 있다. (카카오는 다음 단계)
+- JSON API가 아니라 브라우저가 페이지째 이동하는 주소다. `fetch`로 부르지 않는다. `google`과 `kakao`가 있다.
 - Access Token은 주소에 싣지 않는다. Refresh 쿠키만 주고, 프런트는 처음 열릴 때 하는 세션 복원으로 Access Token을 받는다.
 - 회원 찾기·연결 규칙 (`user_social_accounts`):
   1. 이 소셜 계정이 연결된 회원이 있으면 그 회원으로 로그인한다. 소셜 쪽 이메일이 바뀌어도 상관없다.
@@ -243,6 +245,30 @@
   4. 없으면 비밀번호 없는 회원으로 가입시킨다. 닉네임은 임시로 `독자` + 숫자 6자리이고, 프로필에서 바꾼다.
 - 소셜로만 가입한 회원은 비밀번호가 없어 `POST /auth/login`으로 로그인할 수 없다(`401 INVALID_CREDENTIALS`, 없는 회원과 같은 응답). 비밀번호 설정은 프로필 정리 단계에서 추가한다.
 - 동의 화면에서 취소해도 `?error=social`로 돌아온다.
+- 카카오:
+  - 사용자 정보 API의 `id`와 `kakao_account`를 쓴다. `is_email_valid`와 `is_email_verified`가 모두 true인 이메일만 인증된 것으로 본다.
+  - 카카오는 지금도 그 이메일의 주인임을 보증하지 않으므로, 같은 이메일의 회원이 있어도 바로 연결하지 않는다.
+  - 인증된 이메일이 없거나(권한·동의 없음 포함) 같은 이메일의 회원이 있으면 실패 대신 `{FRONTEND_URL}/signup/social`로 보내 이메일을 직접 인증받는다. 소셜 계정은 Redis에 10분간 보관하고, 토큰은 `socialPending` 쿠키(HttpOnly, SameSite=Strict)로만 준다. 주소에 실으면 공격자의 소셜 계정을 다른 사람 계정에 연결시키는 링크를 만들 수 있다.
+
+#### POST `/auth/social/email-verifications` 소셜 로그인 중 이메일 인증
+```json
+// Request  (Cookie: socialPending=...)
+{ "email": "reader@doodok.com" }
+
+// 202 Accepted
+{ "expiresIn": 300, "resendAvailableIn": 60 }
+```
+- 발송 제한은 `/auth/email-verifications`와 함께 센다. 이미 가입된 이메일이어도 코드를 보낸다(그 회원에 연결하려는 것).
+- 발송 당시의 `socialPending` 쿠키와 이메일이 모두 일치해야 한다. 일반 가입 코드와 서로 바꿔 쓸 수 없으며, 같은 이메일로 재발송하면 이전 코드는 무효가 된다.
+- 에러: `400 INVALID_INPUT`, `400 SOCIAL_LOGIN_EXPIRED`, `429 EMAIL_VERIFICATION_*`
+
+#### POST `/auth/social/email-verifications/confirm` 소셜 로그인 완료
+```json
+// Request  (Cookie: socialPending=...)
+{ "email": "reader@doodok.com", "code": "000916" }
+```
+- `204 No Content` + Refresh 쿠키. 같은 이메일의 회원이 있으면 연결하고, 없으면 가입시킨다. 프런트는 세션을 복원하고, 사용자가 인증 화면에 남아 있을 때만 홈으로 이동한다.
+- 에러: `400 INVALID_INPUT`, `400 SOCIAL_LOGIN_EXPIRED`, `400 EMAIL_VERIFICATION_CODE_EXPIRED`, `400 EMAIL_VERIFICATION_CODE_MISMATCH`, `409 SOCIAL_ALREADY_LINKED`(그 회원에 다른 카카오 계정이 이미 연결됨), `429 EMAIL_VERIFICATION_ATTEMPTS_EXCEEDED`
 
 ### 3-2. 회원
 
@@ -741,6 +767,7 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
 | 400 | `EMAIL_VERIFICATION_CODE_EXPIRED` | 인증 코드 만료, 요청한 적 없음, 이미 사용 |
 | 400 | `EMAIL_VERIFICATION_CODE_MISMATCH` | 인증 코드 불일치 |
 | 400 | `INVALID_SIGNUP_TOKEN` | signupToken 만료, 이미 사용, 존재하지 않음 |
+| 400 | `SOCIAL_LOGIN_EXPIRED` | 소셜 로그인 중 이메일 인증 시간(10분) 만료, 쿠키 없음 |
 | 401 | `UNAUTHORIZED` | 인증 필요 |
 | 401 | `TOKEN_EXPIRED` | Access Token 만료 (프런트는 이 코드로 재발급 시도) |
 | 401 | `INVALID_CREDENTIALS` | 로그인 실패 |
@@ -751,6 +778,7 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
 | 404 | `USER_NOT_FOUND` / `BOOK_NOT_FOUND` / `REVIEW_NOT_FOUND` / `LISTING_NOT_FOUND` / `CHAT_ROOM_NOT_FOUND` / `TRANSACTION_NOT_FOUND` / `BOOKSHELF_ITEM_NOT_FOUND` / `NOTIFICATION_NOT_FOUND` | 리소스 없음 |
 | 405 | `METHOD_NOT_ALLOWED` | 지원하지 않는 HTTP 메서드 |
 | 409 | `DUPLICATE_EMAIL` / `DUPLICATE_NICKNAME` | 중복 가입 |
+| 409 | `SOCIAL_ALREADY_LINKED` | 이메일의 회원에 같은 제공자의 다른 계정이 이미 연결됨 |
 | 409 | `REVIEW_ALREADY_ATTACHED` | 다른 판매글에 첨부된 독후감 |
 | 409 | `LISTING_NOT_EDITABLE` | 수정할 수 없는 상태 |
 | 409 | `LISTING_RESERVED` | 예약 중이라 삭제 불가 |
@@ -773,7 +801,6 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
 
 | 단계 | API |
 |---|---|
-| 소셜 로그인 | 카카오 로그인 (`GET /auth/oauth/kakao`). 카카오에서 인증된 이메일을 받지 못하면 이메일 인증 흐름으로 입력받음 |
 | 소셜 로그인 | 비밀번호 변경·설정(소셜로만 가입한 회원), 회원 탈퇴(연결된 소셜 계정 정리), 연결된 계정 목록 |
 | 캐시·성능 | 도서 시세 (`GET /books/{id}/price-stats`): 최근 거래가 평균, 정가 대비 비율 |
 | 캐시·성능 | 인기 매물·인기 도서 (`GET /rankings/listings`, `GET /rankings/books`): Redis Sorted Set |
@@ -803,3 +830,4 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
 | 2026-11-27 | 도서 검색·등록·상세 구현 반영: 검색 페이지 1~50, ISBN-13 없는 검색 결과 제외, 외부 API에 없는 ISBN 등록은 `404 BOOK_NOT_FOUND`, 도서 상세 `stats`는 매물·독후감 구현 때 추가 |
 | 2026-12-13 | 독후감 둘러보기(`GET /reviews/books`)와 페이지 번호 목록 응답 추가 |
 | 2026-12-25 | 소셜 로그인(구글) 구현 반영: `GET /auth/oauth/{provider}`, 콜백 후 Refresh 쿠키와 프런트 이동, 같은 이메일 계정 연결 규칙, 소셜 전용 회원의 비밀번호 로그인 불가 |
+| 2026-12-27 | 카카오 로그인 구현 반영: `kakao` 추가, 소셜 로그인 중 이메일 인증 API 2개, `SOCIAL_LOGIN_EXPIRED`·`SOCIAL_ALREADY_LINKED` |
