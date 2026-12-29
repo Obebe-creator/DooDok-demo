@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 /**
  * 소셜 로그인 콜백의 마지막 단계. 성공하면 Refresh 쿠키를 주고 프런트 홈으로 보낸다.
  * 프런트는 처음 열릴 때 POST /api/auth/refresh로 세션을 복원하므로 Access 토큰은 넘기지 않는다.
- * 카카오에서 쓸 이메일을 받지 못하면 이메일 인증 화면(/signup/social)으로 보낸다.
+ * 쓸 이메일을 받지 못했거나 기존 회원에 바로 연결할 수 없으면 이메일 인증 화면(/signup/social)으로 보낸다.
  * 실패하면 프런트 로그인 화면(/login?error=social)으로 보낸다.
  */
 @Slf4j
@@ -65,17 +65,15 @@ public class OAuth2LoginHandler implements AuthenticationSuccessHandler, Authent
         } catch (BusinessException exception) {
             var code = exception.getErrorCode();
             log.info("소셜 로그인 실패: provider={}, code={}", provider, code.getCode());
-            if (provider == SocialProvider.KAKAO
-                    && (code == AuthErrorCode.SOCIAL_EMAIL_UNAVAILABLE || code == AuthErrorCode.SOCIAL_EMAIL_IN_USE)) {
-                // 이메일을 직접 인증받아 이어 간다. 토큰을 주소에 실으면 남의 카카오 계정을 내 계정에 연결시키는
+            if (code == AuthErrorCode.SOCIAL_EMAIL_UNAVAILABLE || code == AuthErrorCode.SOCIAL_EMAIL_IN_USE) {
+                // 이메일을 직접 인증받아 이어 간다. 토큰을 주소에 실으면 남의 소셜 계정을 내 계정에 연결시키는
                 // 링크를 만들 수 있으므로, 로그인을 시작한 브라우저의 쿠키로만 준다.
                 response.addHeader(HttpHeaders.SET_COOKIE, LoginController.authCookie(SocialLoginController.PENDING_COOKIE,
                         service.savePending(provider, user.getName()), SocialLoginService.PENDING_TTL, secureCookie));
                 response.sendRedirect(frontendUrl + "/signup/social");
                 return;
             }
-            response.sendRedirect(frontendUrl + "/login?error="
-                    + (code == AuthErrorCode.SOCIAL_EMAIL_IN_USE ? "social_email_in_use" : "social"));
+            response.sendRedirect(frontendUrl + "/login?error=social");
             return;
         }
         response.addHeader(HttpHeaders.SET_COOKIE,

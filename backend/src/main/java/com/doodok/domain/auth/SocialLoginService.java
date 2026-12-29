@@ -35,11 +35,13 @@ public class SocialLoginService {
     /**
      * @param email              제공자가 준 이메일. 제공자가 인증한 이메일일 때만 연결·가입에 쓴다.
      * @param emailVerified      제공자가 이메일 소유를 확인한 적이 있는지 (구글 email_verified, 카카오 is_email_verified)
-     * @param emailAuthoritative 지금도 그 이메일의 주인임을 제공자가 보증하는지. 이때만 같은 이메일의 기존 회원에 연결한다.
+     * @param emailAuthoritative 지금도 그 이메일의 주인임을 제공자가 보증하는지. 이때만 같은 이메일의 기존 회원에 바로 연결한다.
+     *                           아니면 이메일 코드로 확인한 뒤 연결한다.
      *                           (구글은 Gmail이거나 hd가 있을 때. 그 밖의 이메일은 구글 계정을 만든 뒤 주인이 바뀌었을 수 있다.
-     *                           카카오는 보증하지 않으므로 이메일 코드로 확인한 뒤에만 연결한다)
+     *                           카카오는 보증하지 않는다)
      */
-    // shortcut: 같은 사람이 처음 로그인을 동시에 두 번 하면 유니크 제약에 걸려 한쪽이 500. 드물어서 재시도는 두지 않는다.
+    // shortcut: 같은 사람이 처음 로그인을 동시에 두 번 하면 유니크 제약에 걸려 한쪽이 실패한다. 드물어서 재시도는 두지 않는다.
+    // 소셜 계정이 겹치면 SOCIAL_ALREADY_LINKED, 이메일·닉네임이 겹치면 500이다. (OAuth 콜백은 둘 다 /login?error=social)
     @Transactional
     public LoginService.Session login(SocialProvider provider, String providerUserId, String email,
                                       boolean emailVerified, boolean emailAuthoritative) {

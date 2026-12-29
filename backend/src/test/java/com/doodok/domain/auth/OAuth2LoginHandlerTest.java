@@ -40,14 +40,16 @@ class OAuth2LoginHandlerTest {
     }
 
     @Test
-    void externalEmailConflictRedirectsToSpecificErrorWithoutCookie() throws IOException {
+    void googleEmailConflictContinuesWithEmailVerification() throws IOException {
         given(service.login(SocialProvider.GOOGLE, "sub-1", "reader@example.com", true, false))
                 .willThrow(new BusinessException(AuthErrorCode.SOCIAL_EMAIL_IN_USE));
+        given(service.savePending(SocialProvider.GOOGLE, "sub-1")).willReturn("pending-value");
 
         var response = callback("reader@example.com");
 
-        assertThat(response.getRedirectedUrl()).isEqualTo(FRONTEND + "/login?error=social_email_in_use");
-        assertThat(response.getHeader(HttpHeaders.SET_COOKIE)).isNull();
+        assertThat(response.getRedirectedUrl()).isEqualTo(FRONTEND + "/signup/social");
+        assertThat(response.getHeaders(HttpHeaders.SET_COOKIE)).singleElement().asString()
+                .contains("socialPending=pending-value");
     }
 
     @Test

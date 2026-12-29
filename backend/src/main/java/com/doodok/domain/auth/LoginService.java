@@ -5,11 +5,9 @@ import com.doodok.domain.user.UserRepository;
 import com.doodok.global.exception.BusinessException;
 import com.doodok.global.security.AccessTokens;
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -23,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class LoginService {
 
     static final Duration REFRESH_TTL = Duration.ofDays(14);
-    private static final SecureRandom RANDOM = new SecureRandom();
     private static final DefaultRedisScript<Long> COUNT = new DefaultRedisScript<>("""
             local count = redis.call('INCR', KEYS[1])
             if count == 1 then redis.call('EXPIRE', KEYS[1], 900) end
@@ -95,9 +92,7 @@ public class LoginService {
 
     /** 로그인에 성공한 회원에게 Refresh(쿠키용)와 Access 토큰을 발급한다. 소셜 로그인도 쓴다. */
     Session issue(User user) {
-        byte[] random = new byte[32];
-        RANDOM.nextBytes(random);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
+        String token = EmailVerificationService.generateToken();
         jdbc.update("INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (?, ?, ?)",
                 user.getId(), hash(token), Timestamp.from(Instant.now().plus(REFRESH_TTL)));
         return new Session(token, new TokenResponse(accessTokens.issue(user.getId()),
