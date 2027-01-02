@@ -4,6 +4,38 @@
  */
 
 export interface paths {
+    "/api/users/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changePassword"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/me/password/email-verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sendPasswordCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/me/bookshelf": {
         parameters: {
             query?: never;
@@ -408,11 +440,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        BookshelfAddRequest: {
-            /** Format: int64 */
-            bookId: number;
-            /** @enum {string} */
-            status: "WANT_TO_READ" | "READ";
+        PasswordChangeRequest: {
+            currentPassword?: string;
+            code?: string;
+            newPassword: string;
         };
         ErrorResponse: {
             code: string;
@@ -422,6 +453,29 @@ export interface components {
         FieldErrorDetail: {
             field: string;
             reason: string;
+        };
+        LoginUser: {
+            /** Format: int64 */
+            id: number;
+            nickname: string;
+        };
+        TokenResponse: {
+            accessToken: string;
+            /** Format: int64 */
+            expiresIn: number;
+            user: components["schemas"]["LoginUser"];
+        };
+        EmailVerificationResponse: {
+            /** Format: int64 */
+            expiresIn: number;
+            /** Format: int64 */
+            resendAvailableIn: number;
+        };
+        BookshelfAddRequest: {
+            /** Format: int64 */
+            bookId: number;
+            /** @enum {string} */
+            status: "WANT_TO_READ" | "READ";
         };
         BookshelfBook: {
             /** Format: int64 */
@@ -569,12 +623,6 @@ export interface components {
             /** Format: email */
             email: string;
         };
-        EmailVerificationResponse: {
-            /** Format: int64 */
-            expiresIn: number;
-            /** Format: int64 */
-            resendAvailableIn: number;
-        };
         EmailVerificationConfirmRequest: {
             /** Format: email */
             email: string;
@@ -590,17 +638,6 @@ export interface components {
             id: number;
             email: string;
             nickname: string;
-        };
-        LoginUser: {
-            /** Format: int64 */
-            id: number;
-            nickname: string;
-        };
-        TokenResponse: {
-            accessToken: string;
-            /** Format: int64 */
-            expiresIn: number;
-            user: components["schemas"]["LoginUser"];
         };
         LoginRequest: {
             email: string;
@@ -620,6 +657,7 @@ export interface components {
             email: string;
             nickname: string;
             profileImageUrl: string;
+            hasPassword: boolean;
             /** Format: date-time */
             createdAt: string;
         };
@@ -760,6 +798,86 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description 비밀번호 변경, 모든 기기 로그아웃 후 이 기기의 토큰 재발급 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TokenResponse"];
+                };
+            };
+            /** @description 새 비밀번호 형식 오류, 현재 비밀번호 불일치, 인증 코드 불일치·만료 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 현재 비밀번호 또는 인증 코드 입력 한도 초과 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sendPasswordCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 가입 이메일로 인증 코드 발송 접수 */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailVerificationResponse"];
+                };
+            };
+            /** @description 이미 비밀번호가 있음 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 인증 코드 요청 한도 초과 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query: {

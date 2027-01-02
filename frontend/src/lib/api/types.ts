@@ -15,6 +15,8 @@ export type EmailVerificationConfirmRequest = Schemas["EmailVerificationConfirmR
 export type SignupTokenResponse = Schemas["SignupTokenResponse"];
 export type SignupRequest = Schemas["SignupRequest"];
 export type SignupResponse = Schemas["SignupResponse"];
+/** 비밀번호가 있으면 currentPassword, 없으면(소셜로만 가입) 이메일로 받은 code를 보낸다. */
+export type PasswordChangeRequest = Schemas["PasswordChangeRequest"];
 export type LoginRequest = Schemas["LoginRequest"];
 export type TokenResponse = Schemas["TokenResponse"];
 

@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Badge, Button, Container, ErrorNotice, inputClass } from "@/components/ui";
+import { Button, Container, ErrorNotice, inputClass } from "@/components/ui";
 import { authApi, type CurrentUser } from "@/lib/api";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { cn } from "@/lib/cn";
+import { PasswordForm } from "./PasswordForm";
 
 const cardClass = "grid gap-6 rounded-2xl border border-line bg-surface p-6 md:p-7";
 
@@ -26,7 +27,7 @@ export function Profile() {
       ) : (
         <p role="status" className="text-sm text-muted">프로필을 불러오는 중입니다.</p>
       )}
-      <AccountSettings />
+      <AccountSettings user={profile.status === "ready" ? profile.user : null} onPasswordSet={reloadUser} />
     </Container>
   );
 }
@@ -95,28 +96,31 @@ function ProfileCard({ user, onSaved }: { user: CurrentUser; onSaved(): Promise<
   );
 }
 
-/** 비밀번호 변경·회원 탈퇴는 틀만 둔다. */
-function AccountSettings() {
+/** 회원 탈퇴는 틀만 둔다. */
+function AccountSettings({ user, onPasswordSet }: { user: CurrentUser | null; onPasswordSet(): Promise<void> }) {
+  const [message, setMessage] = useState("");
+
+  function passwordChanged(first: boolean) {
+    setMessage(first ? "비밀번호를 설정했어요. 이제 이메일로도 로그인할 수 있어요." : "비밀번호를 바꿨어요.");
+    if (first) void onPasswordSet().catch(() => {}); // hasPassword를 다시 읽는다.
+  }
+
   return (
     <section aria-labelledby="account-settings" className={cn(cardClass, "gap-5")}>
       <h2 id="account-settings" className="text-lg font-bold">계정 설정</h2>
 
-      <fieldset disabled aria-labelledby="password-change" className="grid gap-3.5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="grid gap-0.5">
-            <h3 id="password-change" className="text-[15px] font-bold">비밀번호 변경</h3>
-            <p className="text-[13px] text-muted">바꾸면 다른 기기에서는 다시 로그인해야 해요.</p>
-          </div>
-          <Badge className="shrink-0">준비 중</Badge>
+      <div className="grid gap-3.5">
+        <div className="grid gap-0.5">
+          <h3 className="text-[15px] font-bold">{user?.hasPassword === false ? "비밀번호 설정" : "비밀번호 변경"}</h3>
+          <p className="text-[13px] text-muted">
+            {user?.hasPassword === false
+              ? "비밀번호를 만들면 소셜 로그인 없이 이메일로도 로그인할 수 있어요. 다른 기기에서는 다시 로그인해야 해요."
+              : "바꾸면 다른 기기에서는 다시 로그인해야 해요."}
+          </p>
         </div>
-        {["현재 비밀번호", "새 비밀번호", "새 비밀번호 확인"].map((label) => (
-          <label key={label} className="grid gap-1.5 text-[13px] font-bold">
-            {label}
-            <input type="password" className={inputClass} />
-          </label>
-        ))}
-        <Button variant="outline" className="w-fit">비밀번호 변경</Button>
-      </fieldset>
+        {user && <PasswordForm key={String(user.hasPassword)} user={user} onChanged={() => passwordChanged(!user.hasPassword)} />}
+        <p role="status" className="text-xs text-accent-strong">{message}</p>
+      </div>
 
       <hr className="border-line" />
 

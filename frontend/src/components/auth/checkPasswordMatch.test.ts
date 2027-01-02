@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { checkPasswordMatch } from "./SignupPanel";
+import { checkPasswordMatch } from "./checkPasswordMatch";
 
 function form(password: string, confirm: string) {
   const element = document.createElement("form");
