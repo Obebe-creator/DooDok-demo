@@ -100,6 +100,8 @@
 | | POST | `/auth/social/email-verifications/confirm` | 코드 확인, 소셜 로그인 완료 | 쿠키(`socialPending`) |
 | 회원 | GET | `/users/me` | 내 정보 | O |
 | | PATCH | `/users/me` | 내 정보 수정 | O |
+| | POST | `/users/me/password/email-verifications` | 비밀번호 설정 코드 발송 (비밀번호가 없는 회원) | O |
+| | PUT | `/users/me/password` | 비밀번호 설정·변경 | O |
 | | GET | `/users/{userId}` | 다른 회원 프로필 | - |
 | 도서 | GET | `/books/search` | 외부 도서 검색 | O |
 | | POST | `/books` | ISBN으로 도서 등록(없으면 생성) | O |
@@ -255,7 +257,7 @@
   | 카카오가 이메일을 주지 않아 직접 입력 | 기존 계정의 이메일이면 연결, 다른 이메일이면 새 계정 |
 
   이메일이 다르면 서버가 같은 사람인지 알 수 없다. 프로필 정리 단계에서 로그인한 상태로 소셜 계정을 연결하는 기능을 추가해 예방한다. 이미 나뉜 계정을 합치는 기능은 없다.
-- 소셜로만 가입한 회원은 비밀번호가 없어 `POST /auth/login`으로 로그인할 수 없다(`401 INVALID_CREDENTIALS`, 없는 회원과 같은 응답). 비밀번호 설정은 프로필 정리 단계에서 추가한다.
+- 소셜로만 가입한 회원은 비밀번호가 없어 `POST /auth/login`으로 로그인할 수 없다(`401 INVALID_CREDENTIALS`, 없는 회원과 같은 응답). 비밀번호는 프로필에서 설정한다(`PUT /users/me/password`).
 - 이메일 직접 인증: 2·3에서 실패하는 대신 `{FRONTEND_URL}/signup/social`로 보낸다. 소셜 계정은 Redis에 10분간 보관하고, 토큰은 `socialPending` 쿠키(HttpOnly, SameSite=Strict)로만 준다. 주소에 실으면 공격자의 소셜 계정을 다른 사람 계정에 연결시키는 링크를 만들 수 있다.
 - 동의 화면에서 취소해도 `?error=social`로 돌아온다.
 - 카카오는 사용자 정보 API의 `id`와 `kakao_account`를 쓴다. `is_email_valid`와 `is_email_verified`가 모두 true인 이메일만 인증된 것으로 본다. 이메일 권한이나 동의가 없으면 이메일이 없다.
@@ -284,8 +286,9 @@
 
 #### GET `/users/me` 내 정보
 ```json
-{ "id": 1, "email": "reader@doodok.com", "nickname": "책읽는곰", "profileImageUrl": null, "createdAt": "2026-11-15T16:25:00+09:00" }
+{ "id": 1, "email": "reader@doodok.com", "nickname": "책읽는곰", "profileImageUrl": null, "hasPassword": true, "createdAt": "2026-11-15T16:25:00+09:00" }
 ```
+- `hasPassword`: 소셜로만 가입해 비밀번호가 없으면 `false`
 
 #### PATCH `/users/me` 내 정보 수정
 ```json
@@ -294,6 +297,26 @@
 - 응답은 `GET /users/me`와 같다.
 - 닉네임 규칙은 가입과 같다 (2~12자 한글·영문·숫자·밑줄). 다른 회원이 쓰는 닉네임이면 `409 DUPLICATE_NICKNAME`. 지금 닉네임 그대로면 그냥 성공
 - 프로필 사진(`profileImageUrl`)은 이미지 업로드를 만들 때 추가한다.
+
+#### POST `/users/me/password/email-verifications` 비밀번호 설정 코드 발송
+- 요청 본문은 없다. 비밀번호가 없는 회원의 **가입 이메일**로 코드를 보낸다. 응답은 `202`이고 `/auth/email-verifications`와 같다.
+- 발송 제한은 `/auth/email-verifications`와 함께 센다. 가입·소셜 로그인용 코드와 서로 바꿔 쓸 수 없다.
+- 에러: `409 PASSWORD_ALREADY_SET`, `429 EMAIL_VERIFICATION_*`
+
+#### PUT `/users/me/password` 비밀번호 설정·변경
+```json
+// 비밀번호가 있는 회원
+{ "currentPassword": "Passw0rd!", "newPassword": "N3wPassw0rd!" }
+// 비밀번호가 없는 회원 (소셜로만 가입)
+{ "code": "000916", "newPassword": "N3wPassw0rd!" }
+
+// 200 OK  (+ Set-Cookie: refreshToken=...)  응답은 POST /auth/login과 같다.
+```
+- 로그인된 기기를 잠시 쓴 다른 사람이 계정을 가져가지 못하도록, 현재 비밀번호나 이메일 코드로 본인을 확인한다.
+- 새 비밀번호 규칙은 가입과 같다.
+- 성공하면 그 회원의 Refresh Token을 모두 폐기하고, 요청한 기기에만 새로 발급한다. 다른 기기의 Access Token은 만료(최대 30분)까지 유효하다.
+- 현재 비밀번호 확인은 회원당 15분에 10회로 제한한다. 로그인 시도 횟수와 따로 센다.
+- 에러: `400 INVALID_INPUT`, `400 INVALID_CURRENT_PASSWORD`, `400 EMAIL_VERIFICATION_CODE_EXPIRED`, `400 EMAIL_VERIFICATION_CODE_MISMATCH`, `429 LOGIN_ATTEMPTS_EXCEEDED`, `429 EMAIL_VERIFICATION_ATTEMPTS_EXCEEDED`
 
 #### GET `/users/{userId}` 다른 회원 프로필
 ```json
@@ -778,6 +801,7 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
 | 400 | `EMAIL_VERIFICATION_CODE_MISMATCH` | 인증 코드 불일치 |
 | 400 | `INVALID_SIGNUP_TOKEN` | signupToken 만료, 이미 사용, 존재하지 않음 |
 | 400 | `SOCIAL_LOGIN_EXPIRED` | 소셜 로그인 중 이메일 인증 시간(10분) 만료, 쿠키 없음 |
+| 400 | `INVALID_CURRENT_PASSWORD` | 비밀번호 변경 시 현재 비밀번호 불일치 |
 | 401 | `UNAUTHORIZED` | 인증 필요 |
 | 401 | `TOKEN_EXPIRED` | Access Token 만료 (프런트는 이 코드로 재발급 시도) |
 | 401 | `INVALID_CREDENTIALS` | 로그인 실패 |
@@ -788,6 +812,7 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
 | 404 | `USER_NOT_FOUND` / `BOOK_NOT_FOUND` / `REVIEW_NOT_FOUND` / `LISTING_NOT_FOUND` / `CHAT_ROOM_NOT_FOUND` / `TRANSACTION_NOT_FOUND` / `BOOKSHELF_ITEM_NOT_FOUND` / `NOTIFICATION_NOT_FOUND` | 리소스 없음 |
 | 405 | `METHOD_NOT_ALLOWED` | 지원하지 않는 HTTP 메서드 |
 | 409 | `DUPLICATE_EMAIL` / `DUPLICATE_NICKNAME` | 중복 가입 |
+| 409 | `PASSWORD_ALREADY_SET` | 비밀번호가 있는 회원이 비밀번호 설정 코드를 요청 |
 | 409 | `SOCIAL_ALREADY_LINKED` | 이메일의 회원에 같은 제공자의 다른 계정이 이미 연결됨 |
 | 409 | `REVIEW_ALREADY_ATTACHED` | 다른 판매글에 첨부된 독후감 |
 | 409 | `LISTING_NOT_EDITABLE` | 수정할 수 없는 상태 |
@@ -803,7 +828,7 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
 | 429 | `EMAIL_VERIFICATION_TOO_FREQUENT` | 인증 코드 재발송 쿨다운(60초) 중 |
 | 429 | `EMAIL_VERIFICATION_DAILY_LIMIT` | 인증 코드 하루 발송 한도(10회) 초과 |
 | 429 | `EMAIL_VERIFICATION_ATTEMPTS_EXCEEDED` | 인증 코드 입력 5회 초과, 코드 폐기 |
-| 429 | `LOGIN_ATTEMPTS_EXCEEDED` | 15분 동안 계정별 또는 IP별 로그인 시도 한도 초과 |
+| 429 | `LOGIN_ATTEMPTS_EXCEEDED` | 15분 동안 계정별 또는 IP별 로그인 시도, 현재 비밀번호 확인 한도 초과 |
 | 500 | `INTERNAL_ERROR` | 서버 오류 |
 | 502 | `BOOK_SEARCH_UNAVAILABLE` | 외부 도서 API 오류 |
 
@@ -811,7 +836,7 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
 
 | 단계 | API |
 |---|---|
-| 소셜 로그인 | 비밀번호 변경·설정(소셜로만 가입한 회원), 회원 탈퇴(연결된 소셜 계정 정리), 연결된 계정 목록, 로그인한 상태에서 소셜 계정 연결(이메일이 달라도 가능) |
+| 소셜 로그인 | 회원 탈퇴(연결된 소셜 계정 정리), 연결된 계정 목록, 로그인한 상태에서 소셜 계정 연결(이메일이 달라도 가능) |
 | 캐시·성능 | 도서 시세 (`GET /books/{id}/price-stats`): 최근 거래가 평균, 정가 대비 비율 |
 | 캐시·성능 | 인기 매물·인기 도서 (`GET /rankings/listings`, `GET /rankings/books`): Redis Sorted Set |
 | 커뮤니티 | 독후감 공감 (`POST`/`DELETE /reviews/{id}/likes`) |
@@ -842,3 +867,4 @@ ON_SALE ──예약──▶ RESERVED ──완료──▶ SOLD
 | 2026-12-25 | 소셜 로그인(구글) 구현 반영: `GET /auth/oauth/{provider}`, 콜백 후 Refresh 쿠키와 프런트 이동, 같은 이메일 계정 연결 규칙, 소셜 전용 회원의 비밀번호 로그인 불가 |
 | 2026-12-27 | 카카오 로그인 구현 반영: `kakao` 추가, 소셜 로그인 중 이메일 인증 API 2개, `SOCIAL_LOGIN_EXPIRED`·`SOCIAL_ALREADY_LINKED` |
 | 2026-12-29 | 구글도 이메일을 바로 쓸 수 없으면 `/signup/social`에서 직접 인증받아 연결. `?error=social_email_in_use` 제거. 계정 중복 규칙 정리 |
+| 2026-12-29 | 비밀번호 설정·변경 구현 반영: `PUT /users/me/password`, 설정 코드 발송 API, `hasPassword`, `INVALID_CURRENT_PASSWORD`·`PASSWORD_ALREADY_SET` |

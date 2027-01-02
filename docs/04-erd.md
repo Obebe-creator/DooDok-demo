@@ -369,14 +369,14 @@ CREATE TABLE books (
 
 ### 테이블 밖 저장소 (Redis)
 로그인 시도 제한은 `auth:login:account:{sha256(normalizedEmail)}`(10회)과
-`auth:login:ip:{sha256(ip)}`(50회)를 사용한다. 카운터 증가와 최초 15분 TTL 설정은 Lua로 원자 처리한다.
+`auth:login:ip:{sha256(ip)}`(50회)를 사용한다. 비밀번호 변경의 현재 비밀번호 확인은 `auth:login:password-change:{sha256(userId)}`(10회)로 따로 센다. 카운터 증가와 최초 15분 TTL 설정은 Lua로 원자 처리한다.
 
 몇 분만 필요한 데이터는 테이블 대신 Redis에 TTL을 걸어 저장한다. 만료되면 자동으로 지워져 정리 작업이 필요 없다. (`domain/auth/EmailVerificationService`)
 횟수 카운터는 `INCR`과 첫 `EXPIRE`를 Lua 스크립트로 묶어, TTL 없는 카운터가 남지 않게 한다.
 
 | 키 | 값 | TTL | 용도 |
 |---|---|---|---|
-| `email-verification:code:{email}` | 인증 목적(소셜은 진행 중인 요청 토큰 포함)·이메일·코드의 SHA-256 해시 | 5분 | 코드 확인 |
+| `email-verification:code:{email}` | 인증 목적(가입, 비밀번호 설정, 소셜은 진행 중인 요청 토큰 포함)·이메일·코드의 SHA-256 해시 | 5분 | 코드 확인 |
 | `email-verification:attempts:{email}` | 틀린 횟수 | 5분 | 5회 초과 시 코드 폐기 |
 | `email-verification:cooldown:{email}` | `1` | 60초 | 재발송 쿨다운 |
 | `email-verification:daily:{email}` | 발송 횟수 | 1일 | 하루 10회 제한 |
