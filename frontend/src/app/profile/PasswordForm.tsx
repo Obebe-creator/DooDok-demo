@@ -6,7 +6,7 @@ import { Button, ErrorNotice } from "@/components/ui";
 import { authApi, type CurrentUser } from "@/lib/api";
 
 /** 비밀번호 변경. 소셜로만 가입해 비밀번호가 없으면 현재 비밀번호 대신 이메일 코드로 확인하고 처음 설정한다. */
-export function PasswordForm({ user, onChanged }: { user: CurrentUser; onChanged(): void }) {
+export function PasswordForm({ user, onSubmit, onChanged }: { user: CurrentUser; onSubmit(): void; onChanged(): void }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [codeSent, setCodeSent] = useState(false);
@@ -27,6 +27,7 @@ export function PasswordForm({ user, onChanged }: { user: CurrentUser; onChanged
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    onSubmit();
     const form = event.currentTarget;
     const data = new FormData(form);
     const newPassword = String(data.get("password"));

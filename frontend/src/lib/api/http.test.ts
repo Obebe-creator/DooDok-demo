@@ -247,19 +247,33 @@ describe("authApi", () => {
     expect(tokenStore.get()).toBeNull();
   });
 
-  it("비밀번호를 바꾸면 새 토큰을 저장한다. 토큰이 만료됐으면 먼저 재발급한다", async () => {
+  it("비밀번호를 바꾸면 새 토큰을 저장한다. 토큰이 만료됐으면 재발급하고 한 번 다시 보낸다", async () => {
     tokenStore.set("expired", 1);
     const fetchMock = mockFetch((path, init) => {
       if (path === "/api/auth/refresh") return refreshed("access-2");
-      if (authorization(init) === "Bearer expired") return tokenExpired();
-      return path === "/api/users/me" ? json(200, {}) : refreshed("access-3");
+      return authorization(init) === "Bearer expired" ? tokenExpired() : refreshed("access-3");
     });
 
     await authApi.changePassword({ currentPassword: "password1!", newPassword: "password2!" });
 
     expect(tokenStore.get()).toBe("access-3");
-    expect(pathsOf(fetchMock)).toEqual(["/api/users/me", "/api/auth/refresh", "/api/users/me", "/api/users/me/password"]);
+    expect(pathsOf(fetchMock)).toEqual(["/api/users/me/password", "/api/auth/refresh", "/api/users/me/password"]);
     expect(authorization(fetchMock.mock.lastCall?.[1])).toBe("Bearer access-2");
+  });
+
+  it("기다리는 사이 다른 계정으로 바뀌면 비밀번호 변경을 보내지 않는다", async () => {
+    tokenStore.replaceSession("access-a", 1);
+    const fetchMock = mockFetch((path) => path === "/api/auth/logout"
+      ? new Response(null, { status: 204 })
+      : json(200, { accessToken: "access-b", expiresIn: 1800, user: { id: 2, nickname: "다른 독자" } }));
+
+    const logout = authApi.logout();
+    const login = authApi.login("other@doodok.xyz", "password1!");
+    const change = authApi.changePassword({ currentPassword: "password1!", newPassword: "password2!" });
+
+    await expect(change).rejects.toMatchObject({ code: "SESSION_CHANGED" });
+    await Promise.all([logout, login]);
+    expect(pathsOf(fetchMock)).toEqual(["/api/auth/logout", "/api/auth/login"]);
   });
 
   it("세션이 없으면 restoreSession은 null", async () => {

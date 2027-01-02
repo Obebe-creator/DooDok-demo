@@ -47,7 +47,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     };
 
-    updateProfile({ status: "loading" });
+    // 이미 읽은 프로필은 새 값이 올 때까지 그대로 보여 준다. 비우면 프로필 화면의 폼이 사라져 입력하던 값을 잃는다.
+    setState((current) => current.status === "authenticated" && current.profile.status !== "ready"
+      ? { ...current, profile: { status: "loading" } }
+      : current);
     try {
       const user = await authApi.me();
       if (isCurrent()) updateProfile({ status: "ready", user });

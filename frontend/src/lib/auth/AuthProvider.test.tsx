@@ -64,6 +64,27 @@ describe("AuthProvider", () => {
     expect(auth.state).toEqual({ status: "authenticated", user: reader, profile: { status: "ready", user: profile } });
   });
 
+  it("프로필을 다시 읽는 동안 이전 프로필을 유지한다", async () => {
+    const reloaded = Promise.withResolvers<Response>();
+    let profileCount = 0;
+    mockFetch((path) => {
+      if (path === "/api/auth/refresh") return session();
+      profileCount += 1;
+      return profileCount === 1 ? Response.json(profile) : reloaded.promise;
+    });
+    await mountProvider();
+
+    let reload: Promise<void> | undefined;
+    await act(async () => { reload = auth.reloadUser(); });
+    expect(auth.state).toMatchObject({ profile: { status: "ready", user: profile } });
+
+    await act(async () => {
+      reloaded.resolve(Response.json({ ...profile, nickname: "새이름" }));
+      await reload;
+    });
+    expect(auth.state).toMatchObject({ user: { nickname: "새이름" }, profile: { status: "ready", user: { nickname: "새이름" } } });
+  });
+
   it.each(["logout", "switch"] as const)("늦은 /me 응답이 세션 전환(%s) 이후 상태를 바꾸지 않는다", async (action) => {
     const oldProfile = Promise.withResolvers<Response>();
     let loginCount = 0;

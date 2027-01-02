@@ -118,7 +118,14 @@ function AccountSettings({ user, onPasswordSet }: { user: CurrentUser | null; on
               : "바꾸면 다른 기기에서는 다시 로그인해야 해요."}
           </p>
         </div>
-        {user && <PasswordForm key={String(user.hasPassword)} user={user} onChanged={() => passwordChanged(!user.hasPassword)} />}
+        {user && (
+          <PasswordForm
+            key={String(user.hasPassword)}
+            user={user}
+            onSubmit={() => setMessage("")}
+            onChanged={() => passwordChanged(!user.hasPassword)}
+          />
+        )}
         <p role="status" className="text-xs text-accent-strong">{message}</p>
       </div>
 
