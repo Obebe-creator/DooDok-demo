@@ -99,7 +99,8 @@ public class LoginService {
                 AccessTokens.TTL.toSeconds(), new LoginUser(user.getId(), user.getNickname())));
     }
 
-    private void checkLimit(String type, String key, int limit) {
+    /** 15분 동안 limit번까지 허용한다. 비밀번호 변경도 쓴다. */
+    void checkLimit(String type, String key, int limit) {
         Long count = redis.execute(COUNT, List.of("auth:login:" + type + ":" + hash(key)));
         if (count == null || count > limit) {
             throw new BusinessException(AuthErrorCode.LOGIN_ATTEMPTS_EXCEEDED);

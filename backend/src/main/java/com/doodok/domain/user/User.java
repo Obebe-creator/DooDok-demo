@@ -66,4 +66,9 @@ public class User extends BaseTimeEntity {
     public void changeNickname(String nickname) {
         this.nickname = nickname;
     }
+
+    /** passwordHash는 인코딩된 값을 받는다. */
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
 }

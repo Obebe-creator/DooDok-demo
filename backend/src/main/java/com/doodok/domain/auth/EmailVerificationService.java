@@ -52,6 +52,7 @@ public class EmailVerificationService {
     static final String IP_KEY = "email-verification:ip:";
     static final String SIGNUP_TOKEN_KEY = "signup-token:";
     private static final String SIGNUP_SCOPE = "signup";
+    private static final String PASSWORD_SCOPE = "password";
 
     private String socialScope(String pendingToken) {
         return "social:" + pendingToken;
@@ -131,6 +132,14 @@ public class EmailVerificationService {
                 코드를 입력하면 이 이메일의 두독 계정에 소셜 계정이 연결됩니다. 다른 사람에게 알려주지 마세요.""");
     }
 
+    /** 비밀번호가 없는 회원이 비밀번호를 처음 설정할 때 쓰는 코드를 가입 이메일로 발송한다. */
+    EmailVerificationResponse sendPasswordCode(String email, String clientIp) {
+        checkIpLimit(clientIp);
+        return issueCode(email, PASSWORD_SCOPE, """
+                두독 비밀번호 설정 인증 코드입니다.
+                코드를 입력하면 이 이메일과 새 비밀번호로 로그인할 수 있습니다. 다른 사람에게 알려주지 마세요.""");
+    }
+
     private void checkIpLimit(String clientIp) {
         if (incrementWithTtl(IP_KEY + clientIp, IP_WINDOW) > IP_LIMIT) {
             throw new BusinessException(AuthErrorCode.EMAIL_VERIFICATION_IP_LIMIT);
@@ -176,6 +185,10 @@ public class EmailVerificationService {
 
     void verifySocialCode(String pendingToken, String email, String code) {
         verifyCode(socialScope(pendingToken), email, code);
+    }
+
+    void verifyPasswordCode(String email, String code) {
+        verifyCode(PASSWORD_SCOPE, email, code);
     }
 
     /** 코드가 맞으면 폐기하고, 아니면 예외를 던진다. email은 정규화된 값이어야 한다. */
@@ -229,7 +242,7 @@ public class EmailVerificationService {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    /** 이메일별 최신 코드 하나만 유지하면서 가입 목적과 소셜 로그인 요청을 구분한다. */
+    /** 이메일별 최신 코드 하나만 유지하면서 가입, 소셜 로그인 요청, 비밀번호 설정을 구분한다. */
     private String codeHash(String scope, String email, String code) {
         String value = scope + ":" + email + ":" + code;
         try {
