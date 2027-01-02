@@ -17,6 +17,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @IntegrationTest
 class UserApiTest {
@@ -32,6 +35,9 @@ class UserApiTest {
 
     @Autowired
     private IntegrationTestHelper helper;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     private User reader;
     private String readerBearer;
@@ -72,6 +78,25 @@ class UserApiTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
         update(null, "책읽는호랑이").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("닉네임을 저장하는 사이 바뀐 비밀번호를 이전 값으로 되돌리지 않는다")
+    void nicknameSaveKeepsConcurrentPasswordChange() {
+        var nicknameChange = new TransactionTemplate(transactionManager);
+        var passwordChange = new TransactionTemplate(transactionManager);
+        passwordChange.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+        nicknameChange.executeWithoutResult(outer -> {
+            User user = userRepository.findById(reader.getId()).orElseThrow();
+            passwordChange.executeWithoutResult(inner ->
+                    userRepository.findById(reader.getId()).orElseThrow().changePassword("{noop}new"));
+            user.changeNickname("책읽는호랑이");
+        });
+
+        User saved = userRepository.findById(reader.getId()).orElseThrow();
+        assertThat(saved.getNickname()).isEqualTo("책읽는호랑이");
+        assertThat(saved.getPasswordHash()).isEqualTo("{noop}new");
     }
 
     private ResultActions update(String bearer, String nickname) throws Exception {

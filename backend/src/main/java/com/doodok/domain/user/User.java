@@ -13,12 +13,16 @@ import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 /**
  * 회원. 탈퇴는 deleted_at으로 소프트 삭제한다. (거래·채팅 기록에서 상대방 정보가 사라지지 않도록)
  * 스키마: db/migration/V2__create_users.sql
+ *
+ * <p>바뀐 컬럼만 저장한다(DynamicUpdate). 전체를 쓰면 닉네임 저장이 그사이 바뀐 비밀번호를 이전 값으로 되돌릴 수 있다.
  */
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -65,5 +69,10 @@ public class User extends BaseTimeEntity {
 
     public void changeNickname(String nickname) {
         this.nickname = nickname;
+    }
+
+    /** passwordHash는 인코딩된 값을 받는다. */
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 }

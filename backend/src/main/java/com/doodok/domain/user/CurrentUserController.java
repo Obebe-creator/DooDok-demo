@@ -46,11 +46,13 @@ public class CurrentUserController {
         return MeResponse.from(userService.update(user.getId(), request));
     }
 
-    public record MeResponse(Long id, String email, String nickname, String profileImageUrl, Instant createdAt) {
+    /** @param hasPassword 소셜로만 가입해 비밀번호가 없으면 false */
+    public record MeResponse(Long id, String email, String nickname, String profileImageUrl, boolean hasPassword,
+                             Instant createdAt) {
 
         static MeResponse from(User user) {
             return new MeResponse(user.getId(), user.getEmail(), user.getNickname(), user.getProfileImageUrl(),
-                    user.getCreatedAt());
+                    user.getPasswordHash() != null, user.getCreatedAt());
         }
     }
 }
