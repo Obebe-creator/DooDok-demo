@@ -28,7 +28,6 @@ public class PasswordService {
     }
 
     /** 모든 기기의 Refresh 토큰을 폐기하고, 요청한 기기에서 쓸 세션을 새로 발급한다. */
-    // shortcut: 같은 순간에 진행 중이던 다른 기기의 로그인·재발급은 폐기를 피할 수 있다. 막아야 하면 회원 행 잠금으로 순서를 세운다.
     @Transactional
     public LoginService.Session change(Long userId, PasswordChangeRequest request) {
         // 인증 필터가 넣어 준 User는 다른 영속성 컨텍스트에서 읽은 것이라 다시 읽는다.
@@ -46,7 +45,13 @@ public class PasswordService {
                 throw new BusinessException(AuthErrorCode.INVALID_CURRENT_PASSWORD);
             }
         }
-        user.changePassword(passwords.encode(request.newPassword()));
+        String newHash = passwords.encode(request.newPassword());
+        // 로그인·재발급과 같은 순서로 회원을 먼저 잠그고, 다른 변경이 먼저 끝났으면 덮어쓰지 않는다.
+        if (users.lockForPasswordChange(userId, user.getPasswordHash()).isEmpty()) {
+            throw new BusinessException(user.getPasswordHash() == null
+                    ? AuthErrorCode.PASSWORD_ALREADY_SET : AuthErrorCode.INVALID_CURRENT_PASSWORD);
+        }
+        user.changePassword(newHash);
         jdbc.update("DELETE FROM refresh_tokens WHERE user_id = ?", userId);
         return loginService.issue(user);
     }

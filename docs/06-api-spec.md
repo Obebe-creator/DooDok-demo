@@ -315,6 +315,7 @@
 - 로그인된 기기를 잠시 쓴 다른 사람이 계정을 가져가지 못하도록, 현재 비밀번호나 이메일 코드로 본인을 확인한다.
 - 새 비밀번호 규칙은 가입과 같다.
 - 성공하면 그 회원의 Refresh Token을 모두 폐기하고, 요청한 기기에만 새로 발급한다. 다른 기기의 Access Token은 만료(최대 30분)까지 유효하다.
+- 같은 회원의 로그인·재발급이 먼저 회원 잠금을 얻으면 그 요청에서 발급한 Refresh Token도 변경 시 폐기한다. 비밀번호 변경이 먼저 잠금을 얻으면 뒤따르는 요청은 이전 비밀번호나 폐기된 Refresh Token을 사용할 수 없다. 소셜 계정으로 새로 로그인하는 것은 가능하다.
 - 현재 비밀번호 확인은 회원당 15분에 10회로 제한한다. 로그인 시도 횟수와 따로 센다.
 - 에러: `400 INVALID_INPUT`, `400 INVALID_CURRENT_PASSWORD`, `400 EMAIL_VERIFICATION_CODE_EXPIRED`, `400 EMAIL_VERIFICATION_CODE_MISMATCH`, `429 LOGIN_ATTEMPTS_EXCEEDED`, `429 EMAIL_VERIFICATION_ATTEMPTS_EXCEEDED`
 

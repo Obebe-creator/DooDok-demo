@@ -61,7 +61,7 @@ public class LoginService {
         // 소셜로만 가입한 회원은 비밀번호가 없다. 없는 회원과 같은 시간이 걸리도록 dummyHash와 비교하고 실패시킨다.
         boolean hasPassword = user != null && user.getPasswordHash() != null;
         boolean matches = passwords.matches(password, hasPassword ? user.getPasswordHash() : dummyHash);
-        if (!matches || !hasPassword) {
+        if (!matches || !hasPassword || users.lockForLogin(user.getId(), user.getPasswordHash()).isEmpty()) {
             throw new BusinessException(AuthErrorCode.INVALID_CREDENTIALS);
         }
         return issue(user);
@@ -72,15 +72,15 @@ public class LoginService {
         if (!validTokenFormat(token)) {
             throw new BusinessException(AuthErrorCode.INVALID_REFRESH_TOKEN);
         }
-        List<Long> ids = jdbc.queryForList("""
-                DELETE FROM refresh_tokens WHERE token_hash = ? AND expires_at > CURRENT_TIMESTAMP
-                RETURNING user_id
-                """, Long.class, hash(token));
-        if (ids.isEmpty()) {
+        String tokenHash = hash(token);
+        User user = users.lockForRefresh(tokenHash)
+                .orElseThrow(() -> new BusinessException(AuthErrorCode.INVALID_REFRESH_TOKEN));
+        int consumed = jdbc.update("""
+                DELETE FROM refresh_tokens WHERE user_id = ? AND token_hash = ? AND expires_at > clock_timestamp()
+                """, user.getId(), tokenHash);
+        if (consumed != 1) {
             throw new BusinessException(AuthErrorCode.INVALID_REFRESH_TOKEN);
         }
-        User user = users.findByIdAndDeletedAtIsNull(ids.getFirst())
-                .orElseThrow(() -> new BusinessException(AuthErrorCode.INVALID_REFRESH_TOKEN));
         return issue(user);
     }
 
@@ -90,7 +90,7 @@ public class LoginService {
         }
     }
 
-    /** 로그인에 성공한 회원에게 Refresh(쿠키용)와 Access 토큰을 발급한다. 소셜 로그인도 쓴다. */
+    /** 기존 회원은 호출자가 회원 행을 먼저 잠그고, 신규 회원은 생성한 트랜잭션에서 발급한다. */
     Session issue(User user) {
         String token = EmailVerificationService.generateToken();
         jdbc.update("INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (?, ?, ?)",

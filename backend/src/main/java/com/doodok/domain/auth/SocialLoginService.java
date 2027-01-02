@@ -48,6 +48,7 @@ public class SocialLoginService {
         List<Long> linked = jdbc.queryForList("""
                 SELECT u.id FROM user_social_accounts s JOIN users u ON u.id = s.user_id
                 WHERE s.provider = ? AND s.provider_user_id = ? AND u.deleted_at IS NULL
+                FOR SHARE OF u
                 """, Long.class, provider.name(), providerUserId);
         if (!linked.isEmpty()) {
             return loginService.issue(users.getReferenceById(linked.getFirst()));
@@ -58,7 +59,7 @@ public class SocialLoginService {
             throw new BusinessException(AuthErrorCode.SOCIAL_EMAIL_UNAVAILABLE);
         }
         // 자체 가입 이메일은 가입 전에 인증했으므로(ADR 0003), 제공자가 보증하는 같은 이메일이면 같은 사람으로 보고 연결한다.
-        User user = users.findByEmailAndDeletedAtIsNull(normalized).orElse(null);
+        User user = users.lockForSocialLogin(normalized).orElse(null);
         if (user != null && !emailAuthoritative) {
             throw new BusinessException(AuthErrorCode.SOCIAL_EMAIL_IN_USE);
         }
